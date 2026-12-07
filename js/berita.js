@@ -51,7 +51,7 @@ const NPX=[
 const NW={items:new Map(),st:{},last:{},fpx:{},cat:'all',q:'',src:'',loaded:new Set(),busy:0,queue:[],inq:new Set()};
 try{NW.fpx=JSON.parse(localStorage.getItem('nt-fpx')||'{}');NW.cat=localStorage.getItem('nt-ncat')||'all'}catch(e){}
 
-function tmo(ms){const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal}
+function tmo(ms){if(AbortSignal.timeout)return AbortSignal.timeout(ms);const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal}
 const kid=(el,n)=>{for(const c of el.children)if(c.localName===n)return c;return null};
 const ktx=(el,n)=>{const c=kid(el,n);return c?c.textContent.trim():''};
 const plain=s=>{if(!s)return '';try{return (new DOMParser().parseFromString(s,'text/html').body.textContent||'').replace(/\s+/g,' ').trim()}catch(e){return String(s).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()}};
@@ -77,7 +77,10 @@ function addItems(f,list){const nowT=Date.now();let added=0;
   const old=NW.items.get(key);if(old){if(!old.cats.includes(f[2]))old.cats.push(f[2]);continue}
   let desc=x.desc&&x.desc.toLowerCase()!==title.toLowerCase()?x.desc:'';if(desc.startsWith(title))desc=desc.slice(title.length).trim();
   NW.items.set(key,{key,t,title:cut(title,220),link,src,cats:[f[2]],desc:cut(desc,160),fresh:NW.loaded.has(f[0])});added++}
- NW.loaded.add(f[0]);return added}
+ NW.loaded.add(f[0]);pruneNews();return added}
+/* Tahap 8: simpan maks. 1.500 berita dan tidak lebih tua dari 48 jam */
+function pruneNews(){const lim=Date.now()-48*3600e3;for(const [k,x] of NW.items)if(x.t<lim)NW.items.delete(k);
+ if(NW.items.size>1500){const a=[...NW.items.values()].sort((x,y)=>x.t-y.t);for(let i=0;i<a.length-1500;i++)NW.items.delete(a[i].key)}}
 function queueFeeds(ids,force){const nowT=Date.now();for(const id of ids){const f=FEEDS.find(x=>x[0]===id);if(!f||NW.inq.has(id))continue;if(!force&&nowT-(NW.last[id]||0)<90000)continue;NW.inq.add(id);NW.queue.push(f)}pump()}
 function pump(){while(NW.busy<4&&NW.queue.length){const f=NW.queue.shift();NW.busy++;
  setTimeout(async()=>{try{const r=await getFeed(f);addItems(f,r.list);NW.st[f[0]]={ok:true,n:r.list.length,via:r.via,t:Date.now()}}catch(e){NW.st[f[0]]={ok:false,err:String(e&&e.message||e),t:Date.now()}}

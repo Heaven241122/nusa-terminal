@@ -26,7 +26,7 @@ function renderAlerts(){$('#al-n').textContent=AL.list.filter(a=>a.on).length?'(
  $('#al-log').innerHTML=AL.log.length?'<table><tbody>'+AL.log.slice(0,100).map(l=>'<tr style="cursor:default"><td class="dim">'+new Date(l.t).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',hour12:false,day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'})+'</td><td class="l"><b>'+esc(l.sym.replace(/USDT$/,''))+'</b> '+esc(l.name||'')+'</td><td class="l" style="white-space:normal">'+l.desc+'</td><td>'+pxu(l.price)+'</td></tr>').join('')+'</tbody></table>':'<div class="note">Belum ada peringatan yang terpicu.</div>';
  const n=$('#al-perm');try{n.textContent=!('Notification' in window)?'Notifikasi browser tidak didukung':Notification.permission==='granted'?'Notifikasi browser: AKTIF':'Aktifkan notifikasi browser';n.classList.toggle('on','Notification' in window&&Notification.permission==='granted')}catch(e){}}
 async function closesFor(sym,tf){const k=sym+'|'+tf,c=AL.cache.get(k);if(c&&now()-c.t<30000)return c.d;if(AL.busy.has(k))return c?c.d:null;AL.busy.add(k);
- try{const d=(await fetchK(sym,tf,300)).map(x=>x.c);AL.cache.set(k,{t:now(),d});return d}catch(e){return c?c.d:null}finally{AL.busy.delete(k)}}
+ try{const d=(await fetchK(sym,tf,300)).map(x=>x.c);AL.cache.delete(k);AL.cache.set(k,{t:now(),d});if(AL.cache.size>200)AL.cache.delete(AL.cache.keys().next().value);return d}catch(e){return c?c.d:null}finally{AL.busy.delete(k)}}
 function valOf(kind,n,sym,cl,rv){const t=S.tick.get(sym);const price=t?t.c:cl?cl[cl.length-1]:NaN;if(kind==='price')return price;if(kind==='chg')return t?chg(t):NaN;if(kind==='vol')return t?t.q:NaN;if(kind==='num')return +rv;
  if(!cl||cl.length<5)return NaN;const x=cl.slice();x[x.length-1]=price;const last=a=>a[a.length-1];
  if(kind==='rsi')return last(rsi(x,n));if(kind==='sma')return last(sma(x,n));if(kind==='ema')return last(ema(x,n));
@@ -50,6 +50,8 @@ function fireAlert(a,sym,fired){a.fired++;if(a.mode==='once')a.on=false;const t=
  AL.log.unshift({t:now(),sym,name:a.name,desc,price});fired.push({a,sym,desc,price})}
 function alertLines(p){if(!p.main)return;(p.alines||[]).forEach(l=>{try{p.main.removePriceLine(l)}catch(e){}});p.alines=[];if(p.cfg.sp)return;
  for(const a of AL.list){if(!a.on||a.scope!=='sym'||a.sym!==p.cfg.sym)continue;for(const c of a.conds)if(c.l==='price'&&c.r==='num'&&isFinite(+c.rv))p.alines.push(p.main.createPriceLine({price:+c.rv,color:'#f2b84b',lineWidth:1,lineStyle:1,axisLabelVisible:true,title:'🔔'}))}}
+/* Tahap 8: lupakan status silang & jeda milik peringatan yang dimatikan/dihapus */
+function alForget(id){for(const m of [AL.prev,AL.last])for(const k of [...m.keys()])if(k.startsWith(id+'|'))m.delete(k)}
 function setupAlerts(){
  $('#al-conds').innerHTML=condRow();$$('#al-conds .cond').forEach(fixCond);
  $('#al-scope').onchange=e=>{$('#al-symw').style.display=e.target.value==='sym'?'':'none';$('#al-topw').style.display=e.target.value==='top'?'':'none'};
@@ -65,7 +67,7 @@ function setupAlerts(){
   AL.list.unshift({id:'a'+now().toString(36),name:$('#al-name').value.trim().slice(0,40),scope,sym,top:+$('#al-top').value,conds,tf:$('#al-tf').value,mode:$('#al-mode').value,cool:+$('#al-cool').value,on:true,fired:0,created:now()});
   saveAL();renderAlerts();P.panes.forEach(alertLines);toast('Peringatan disimpan. Peringatan aktif selama halaman ini terbuka.');try{actx=actx||new (window.AudioContext||window.webkitAudioContext)()}catch(x){}};
  $('#al-list').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const a=AL.list.find(x=>x.id===tr.dataset.id);if(!a)return;
-  if(e.target.closest('[data-tg]')){a.on=!a.on;if(a.on)a.conds.forEach((c,i)=>scopeSyms(a).forEach(s=>AL.prev.delete(a.id+'|'+s+'|'+i)))}else if(e.target.closest('[data-del]'))AL.list.splice(AL.list.indexOf(a),1);else return;saveAL();renderAlerts();P.panes.forEach(alertLines)};
+  if(e.target.closest('[data-tg]')){a.on=!a.on;alForget(a.id)}else if(e.target.closest('[data-del]')){AL.list.splice(AL.list.indexOf(a),1);alForget(a.id)}else return;saveAL();renderAlerts();P.panes.forEach(alertLines)};
  $('#al-perm').onclick=()=>{try{Notification.requestPermission().then(renderAlerts)}catch(e){toast('Browser ini tidak mengizinkan notifikasi dari halaman ini.')}};
  $('#al-test').onclick=()=>{beep();toast('🔔 Contoh bunyi & tampilan peringatan.','al')};
  $('#al-clr').onclick=()=>{AL.log=[];saveAL();renderAlerts()}}

@@ -6,7 +6,7 @@
 const LW=()=>window.LightweightCharts;
 const NATIVE=['1s','1m','3m','5m','15m','30m','1h','2h','4h','6h','8h','12h','1d','3d','1w','1M'];
 const UNIT={s:1,m:60,h:3600,d:86400,w:604800};
-const MAXBARS=50000,MAXBASE=200000;
+let MAXBARS=50000,MAXBASE=200000;/* let: bisa diturunkan saat pengujian */
 const COL=['#36c5f0','#f2b84b','#c77dff','#ff8fab','#7bd389','#ffd166','#4cc9f0','#f4978e','#a0c4ff','#e9ff70'];
 const P={panes:[],active:0,layout:1,sent:new Set(),uid:1,conn:null};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));

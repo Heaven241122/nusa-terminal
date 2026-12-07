@@ -4,7 +4,8 @@ function openPro(sym){const go=()=>{const p=AP();if(!p)return;p.cfg.sym=sym;save
 
 /* ---------- registrasi tab ---------- */
 INIT.pro=()=>{setupToolbar();setupModal();const sv=loadP();
- const cfgs=sv&&Array.isArray(sv.panes)&&sv.panes.length?sv.panes.slice(0,16):[defCfg(0)];
+ let cfgs=sv&&Array.isArray(sv.panes)&&sv.panes.length?sv.panes.slice(0,16):[defCfg(0)];
+ if(isMob()&&cfgs.length>MOB_PANES){P.extra=cfgs.slice(MOB_PANES);cfgs=cfgs.slice(0,MOB_PANES);setTimeout(()=>toast('Di layar kecil hanya '+MOB_PANES+' grafik yang ditampilkan. Grafik lainnya tetap tersimpan dan muncul di layar lebar.'),800)}
  cfgs.forEach((c,i)=>{c.inds=Array.isArray(c.inds)?c.inds.filter(x=>IND[x.type]):[];delete c.__dead;P.panes.push(newPane(Object.assign(defCfg(i),c,{sp:null})))});
  P.active=clamp(sv&&sv.active||0,0,P.panes.length-1);layoutGrid();
  fillSyms();setTimeout(fillSyms,4000);

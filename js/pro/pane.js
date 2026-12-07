@@ -2,7 +2,9 @@
 /* ---------- pane (satu grafik) ---------- */
 const DEF_SYMS=['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','ADAUSDT','LINKUSDT','AVAXUSDT','SUIUSDT','TRXUSDT','LTCUSDT','DOTUSDT','NEARUSDT','APTUSDT','PAXGUSDT'];
 function defCfg(i){return{sym:DEF_SYMS[i%DEF_SYMS.length],iv:i===0?'15m':['1h','4h','5m','1d','15m','1h','4h'][(i-1)%7],type:'candle',vol:true,vp:false,pat:false,inds:i===0?[{id:'a1',type:'ema',p:{len:50},src:'close'},{id:'a2',type:'rsi',p:{len:14},src:'close'}]:[]}}
-function saveP(){try{localStorage.setItem('nt-pro',JSON.stringify({layout:P.layout,active:P.active,panes:P.panes.map(p=>p.cfg)}))}catch(e){}}
+function saveP(){try{localStorage.setItem('nt-pro',JSON.stringify({layout:P.layout,active:P.active,panes:P.panes.map(p=>p.cfg).concat(P.extra||[])}))}catch(e){}}
+/* Tahap 8: di HP maks. 4 grafik dirender; konfigurasi grafik lainnya tetap disimpan */
+const MOB_PANES=4,isMob=()=>innerWidth<=900;
 function loadP(){try{return JSON.parse(localStorage.getItem('nt-pro')||'null')}catch(e){return null}}
 function parseSym(raw){let v=String(raw||'').toUpperCase().replace(/\s+/g,'');if(!v)return null;
  const norm=t=>t.endsWith('USDT')?t:t+'USDT';const m=v.match(/^([A-Z0-9]+)([\/\*\+\-])([A-Z0-9]+)$/);
@@ -122,5 +124,14 @@ function onProMsg(st,d){for(const p of P.panes){if(!p.iv||!(p.streams||[]).inclu
     if(sp){lb.h=Math.max(lb.h,src.h);lb.l=Math.min(lb.l,src.l);lb.c=src.c}else{const g=aggregate(parts,p.iv)[0];Object.assign(lb,g)}}}
   else if(!lb||kb>lb.t)p.bars.push(Object.assign({},src,{t:kb}));
  }else if(d.e==='aggTrade'&&p.builder){if(d.a<=(p.lastAgg||0))continue;p.lastAgg=d.a;p.builder.feed(d.T/1000,+d.p,+d.q,!d.m)}
- schedLast(p)}}
+ if(capPane(p))renderFull(p);else schedLast(p)}}
+/* Tahap 8: batasi memori saat live. Bila melewati MAXBARS/MAXBASE, buang 10% data tertua sekaligus (jarang terjadi) */
+function capPane(p){if(p.replay||!p.iv)return false;
+ if(p.iv.kind!=='time'){const b=p.bars;if(b.length<=MAXBARS)return false;b.splice(0,b.length-Math.floor(MAXBARS*.9));return true}
+ if(p.bars.length<=MAXBARS&&p.base.length<=MAXBASE)return false;
+ const keepBars=Math.floor(MAXBARS*.9),t0=p.bars.length>keepBars?p.bars[p.bars.length-keepBars].t:-Infinity,
+  keepBase=Math.floor(MAXBASE*.9),t1=p.base.length>keepBase?p.base[p.base.length-keepBase].t:-Infinity,cut=Math.max(t0,t1);
+ p.base=p.base.filter(x=>x.t>=cut);if(p.cfg.sp)p.baseB=p.baseB.filter(x=>x.t>=cut);
+ p.bars=aggregate(p.cfg.sp?combine(p.base,p.baseB,p.cfg.sp.op):p.base,p.iv);if(p.bars.length&&p.bars[0].t<cut)p.bars.shift();/* bucket pertama mungkin tidak lengkap */
+ p.old=true;return true}
 function schedLast(p){if(p.rT)return;p.rT=setTimeout(()=>{p.rT=0;renderLast(p)},250)}
