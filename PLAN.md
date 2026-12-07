@@ -242,7 +242,7 @@ Setelah setiap tahap: smoke test otomatis (`tools/smoke.mjs`, Chromium headless,
 | 1 Race reconnect WS | ✅ selesai — uji tools/ws-race.mjs: 9 socket → 2 socket |
 | 2 Heartbeat, backoff, failover, timeout | ✅ selesai — Conn(): watchdog 10/30 dtk, backoff+jitter, failover, antrean 4 pesan/dtk, timeout REST, jeda 429/418 |
 | 3 Pecah file | ✅ selesai — 17 modul js + css; tests/ 28 uji lulus |
-| 4 Iframe tab tersembunyi | belum |
+| 4 Iframe tab tersembunyi | ✅ selesai — YouTube 4→0 iframe saat ditinggal (toggle latar tersedia); TradingView 21→10 iframe |
 | 5 Render rAF + flash | belum |
 | 6 Penjadwal + visibilitychange | belum |
 | 7 Resync setelah reconnect | belum |

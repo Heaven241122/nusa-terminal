@@ -42,9 +42,13 @@ const INIT={
  onchain(){},berita(){},kripto(){}
 };
 const done=new Set();
+/* Tahap 4: widget TradingView hanya dipertahankan untuk 2 tab terakhir yang dibuka; sisanya dilepas dan dimuat ulang saat dibuka lagi */
+const TVTABS=['ringkasan','bei','saham','valas','komoditas'],tvLru=[];
+function tvEvict(id){const sec=$('#'+id);if(!sec)return;sec.querySelectorAll('.tvw').forEach(el=>el.replaceChildren());if(id==='komoditas')$('#cmd-grid').replaceChildren();done.delete(id)}
 function show(){let id=(location.hash||'#ringkasan').slice(1);if(!INIT[id])id='ringkasan';
  $$('section').forEach(s=>s.classList.toggle('on',s.id===id));$$('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+id));
  if(!done.has(id)){done.add(id);INIT[id]()}
+ if(TVTABS.includes(id)){const k=tvLru.indexOf(id);if(k>=0)tvLru.splice(k,1);tvLru.push(id);while(tvLru.length>2)tvEvict(tvLru.shift())}
  if(id==='kripto'&&needK){needK=false;loadK()}
  if(id==='valas')fxHist();
  paintOn();movers();scrollTo(0,0);setTimeout(()=>scrollTo(0,0),0)}
