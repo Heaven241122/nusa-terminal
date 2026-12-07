@@ -176,19 +176,22 @@ File tunggal masih bisa jalan, tapi 3 blok skrip berbagi variabel global secara 
 **Diputuskan: dipecah, tanpa build tool, memakai `<script defer>` klasik (bukan ES module), karena `file://` wajib tetap didukung.**
 Alasannya, halaman ini sengaja mendukung dibuka dari `file://` (lihat `#tv-warn`), dan browser memblokir `type="module"` dari `file://`. Script klasik ber-`defer` tetap jalan berurutan dan berbagi lingkup global seperti sekarang, jadi pemecahan pertama bisa **murni pindah kode tanpa ubah logika**.
 
-Struktur usulan:
+Struktur yang dipakai (Tahap 3, urutan `<script>` = urutan ketergantungan):
 ```
-index.html                 (markup saja)
+index.html                 markup saja; terminal-keuangan.html = pengalih ke index.html
 css/app.css
-js/core.js                 $, esc, format angka, J/B (REST), state S
-js/net/connection.js       ConnectionManager WS (dipakai utama & PRO)
-js/scheduler.js            penjadwal terpusat + visibilitychange
-js/freshness.js            registry "diperbarui X detik lalu"
-js/tabs/ringkasan.js  kripto.js  valas.js  saham-tv.js  onchain.js
-js/pro/intervals.js  indicators.js  pane.js  render.js  toolbar.js  replay.js  vprofile.js
-js/alerts.js  js/screener.js  js/news.js  js/live-tv.js
-js/main.js                 boot()
-tests/index.html           uji fungsi murni (sma/ema/rsi/parseIv/aggregate/builder/parseFeed) di browser
+js/debug.js                alat ukur window.__nt (dimuat paling awal)
+js/core.js                 $, esc, state S, format angka, J (fetch+timeout), jam, setConn
+js/net.js                  Conn (WebSocket tangguh), REST Binance B(), WS utama, put/route
+js/kripto.js               tabel realtime, kartu, detail koin, kontrol tabel
+js/pasar.js                CoinGecko, DeFi/on-chain, Indodax, valas
+js/tabs.js                 widget TradingView, INIT per tab, show()
+js/perintah.js             baris perintah, boot()
+js/pro/inti.js  indikator.js  pane.js  render.js  toolbar.js  registrasi.js
+js/peringatan.js  js/penyaring.js  js/berita.js  js/siaran.js
+js/main.js                 boot() + ekspor fungsi murni untuk uji
+tests/index.html, tests/unit.js   uji fungsi murni (dibuka lewat http lokal)
+tools/smoke.mjs, tools/ws-race.mjs, tools/unit.mjs   uji otomatis (Playwright di luar repo)
 ```
 Nama `terminal-keuangan.html` dipertahankan sebagai redirect kecil ke `index.html` (atau di-rename lewat `git mv`) supaya bookmark lama tetap jalan.
 
@@ -238,7 +241,7 @@ Setelah setiap tahap: smoke test otomatis (`tools/smoke.mjs`, Chromium headless,
 | 0 Alat ukur | ✅ selesai — overlay ?debug=1, tools/smoke.mjs, docs/baseline.md |
 | 1 Race reconnect WS | ✅ selesai — uji tools/ws-race.mjs: 9 socket → 2 socket |
 | 2 Heartbeat, backoff, failover, timeout | ✅ selesai — Conn(): watchdog 10/30 dtk, backoff+jitter, failover, antrean 4 pesan/dtk, timeout REST, jeda 429/418 |
-| 3 Pecah file | belum |
+| 3 Pecah file | ✅ selesai — 17 modul js + css; tests/ 28 uji lulus |
 | 4 Iframe tab tersembunyi | belum |
 | 5 Render rAF + flash | belum |
 | 6 Penjadwal + visibilitychange | belum |
