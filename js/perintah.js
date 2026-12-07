@@ -12,7 +12,7 @@ async function boot(){show();subs=streams();wsConnect();
  loadFx();loadGlobal();loadFng();loadDefi();loadNet();loadTrend();loadIdx();
  try{const a=await B('/api/v3/ticker/24hr');for(const t of a)put(t.symbol,t.lastPrice,t.openPrice,t.highPrice,t.lowPrice,t.quoteVolume)}catch(e){$('#live-note').textContent='Menunggu aliran data realtime…'}
  reorder();tickUI();movers();
- setInterval(tickUI,1000);setInterval(()=>{if(!S.order.length||!S.q)reorder()},20000);setInterval(movers,5000);
+ setInterval(()=>{if(!S.order.length||!S.q)reorder()},20000);setInterval(movers,5000);
  setInterval(loadFx,30*60e3);setInterval(loadGlobal,3*60e3);setInterval(loadNet,60e3);setInterval(loadDefi,10*60e3);setInterval(loadFng,60*60e3);setInterval(loadIdx,30e3);
  setInterval(()=>{if(CAP)loadCap()},2*60e3);setInterval(loadTrend,15*60e3);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)wsEnsure()})}

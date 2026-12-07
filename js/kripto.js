@@ -4,11 +4,11 @@ function mkRow(t){const tr=document.createElement('tr');tr.dataset.s=t.s;
  tr.innerHTML='<td><span class="star">★</span><b>'+esc(t.b)+'</b></td><td></td><td></td><td class="hm"></td><td class="hm"></td><td></td>';
  tr.onclick=e=>{if(e.target.classList.contains('star')){S.fav.has(t.s)?S.fav.delete(t.s):S.fav.add(t.s);save();paint(tr,S.tick.get(t.s),false);if(S.favOnly)reorder();return}openSym(t.s,true)};
  S.rows.set(t.s,tr);return tr}
-function paint(tr,t,flash){if(!t)return;const c=tr.children,ch=chg(t);
- c[0].firstChild.className='star'+(S.fav.has(t.s)?' on':'');
- c[1].textContent=px(t.c);c[2].textContent=pct(ch);c[2].className=cls(ch);
- c[3].textContent=px(t.h);c[4].textContent=px(t.l);c[5].textContent=big(t.q);
- if(flash&&t.c!==t.pc){c[1].classList.remove('fu','fd');void c[1].offsetWidth;c[1].classList.add(t.c>t.pc?'fu':'fd')}
+function paint(tr,t,fl){if(!t)return;const c=tr.children,ch=chg(t);
+ setCls(c[0].firstChild,'star'+(S.fav.has(t.s)?' on':''));
+ setText(c[1],px(t.c));setText(c[2],pct(ch));setCls(c[2],cls(ch));
+ setText(c[3],px(t.h));setText(c[4],px(t.l));setText(c[5],big(t.q));
+ if(fl&&t.c!==t.pc)flash(c[1],t.c>t.pc);
  tr.classList.toggle('sel',t.s===S.sym)}
 function topN(n){return [...S.tick.values()].filter(t=>t.q>0).sort((a,b)=>b.q-a.q).slice(0,n)}
 function reorder(){let a=topN(S.q||S.favOnly?600:120);
@@ -17,31 +17,38 @@ function reorder(){let a=topN(S.q||S.favOnly?600:120);
  for(const t of a){const tr=S.rows.get(t.s)||mkRow(t);paint(tr,t,false);f.appendChild(tr)}
  tb.replaceChildren(f);$('#live-note').textContent=a.length?'':(S.tick.size?'Tidak ada koin yang cocok.':'Memuat data pasar…')}
 function tickUI(){
- const vis=new Set(S.order);for(const s of S.dirty){if(vis.has(s)){const tr=S.rows.get(s);if(tr)paint(tr,S.tick.get(s),true)}}
+ const vis=isOn('kripto')?new Set(S.order):null;
+ if(vis)for(const s of S.dirty){if(vis.has(s)){const tr=S.rows.get(s);if(tr)paint(tr,S.tick.get(s),true)}}
  S.dirty.clear();paintDetail();paintTape();paintCards()}
+/* Tahap 5: render dipicu pesan WebSocket, digabung per frame (maks. 4×/dtk); otomatis berhenti saat tab browser tersembunyi */
+let rafQ=0,lastR=0;
+function scheduleRender(){if(rafQ)return;const w=Math.max(0,250-(performance.now()-lastR));
+ rafQ=setTimeout(()=>requestAnimationFrame(()=>{rafQ=0;lastR=performance.now();tickUI()}),w)}
 let tapeBuilt=false;const TAPE=['BTC','ETH','BNB','SOL','XRP','DOGE','ADA','PAXG','TRX','LINK','AVAX','SUI'];
 function paintTape(){const el=$('#tape');if(!S.tick.size)return;
  if(!tapeBuilt){let h='';for(let k=0;k<2;k++){for(const b of TAPE)h+='<i data-t="'+b+'"><b>'+(b==='PAXG'?'EMAS/oz':b)+'</b><span></span> <em style="font-style:normal"></em></i>';h+='<i data-t="IDR"><b>USD/IDR</b><span></span></i>'}el.innerHTML=h;tapeBuilt=true}
- for(const i of el.children){const k=i.dataset.t;if(k==='IDR'){i.children[1].textContent=S.idr?'Rp'+nf(S.idr,0):'—';continue}
-  const t=S.tick.get(k+'USDT');if(!t)continue;const ch=chg(t);i.children[1].textContent=px(t.c);i.children[2].textContent=pct(ch);i.children[2].className=cls(ch)}}
+ for(const i of el.children){const k=i.dataset.t;if(k==='IDR'){setText(i.children[1],S.idr?'Rp'+nf(S.idr,0):'—');continue}
+  const t=S.tick.get(k+'USDT');if(!t)continue;const ch=chg(t);setText(i.children[1],px(t.c));setText(i.children[2],pct(ch));setCls(i.children[2],cls(ch))}}
 
 /* ---------- kartu ringkasan ---------- */
 let G=null,FNG=null;
-function paintCards(){const c=(l,v,s,sc,go)=>'<div class="card" data-go="'+go+'"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="s '+(sc||'dim')+'">'+s+'</div></div>';
- const t=k=>S.tick.get(k+'USDT'),b=t('BTC'),e=t('ETH'),g=t('PAXG'),so=t('SOL');let h='';
- h+=c('BITCOIN',b?px(b.c):'—',b?pct(chg(b)):'',b&&cls(chg(b)),'BTCUSDT');
- h+=c('ETHEREUM',e?px(e.c):'—',e?pct(chg(e)):'',e&&cls(chg(e)),'ETHUSDT');
- h+=c('SOLANA',so?px(so.c):'—',so?pct(chg(so)):'',so&&cls(chg(so)),'SOLUSDT');
- h+=c('EMAS / TROY OZ',g?px(g.c):'—',g&&S.idr?'≈ Rp'+nf(g.c*S.idr/31.1035,0)+' /gram':'',g&&cls(chg(g)),'#komoditas');
- h+=c('USD / IDR',S.idr?'Rp'+nf(S.idr,0):'—','kurs acuan harian','', '#valas');
- h+=c('KAP. PASAR KRIPTO',G?big(G.total_market_cap.usd):'—',G?pct(G.market_cap_change_percentage_24h_usd)+' 24j':'',G&&cls(G.market_cap_change_percentage_24h_usd),'#onchain');
- h+=c('DOMINASI BTC',G?nf(G.market_cap_percentage.btc,1)+'%':'—',G?'ETH '+nf(G.market_cap_percentage.eth,1)+'%':'','','#onchain');
- h+=c('TAKUT & SERAKAH',FNG?FNG.v:'—',FNG?FNG.t:'','wr','#onchain');
- if($('#ringkasan').classList.contains('on'))$('#cards').innerHTML=h;
- if(g&&$('#komoditas').classList.contains('on')){const gr=g.c/31.1035;
-  $('#gold').innerHTML=c('EMAS SPOT / TROY OZ',px(g.c),pct(chg(g))+' 24j',cls(chg(g)),'PAXGUSDT')+
-   c('EMAS / GRAM',S.idr?'Rp'+nf(gr*S.idr,0):'$'+nf(gr,2),'harga dunia, bukan harga toko/Antam','','PAXGUSDT')+
-   c('EMAS / 10 GRAM',S.idr?'Rp'+nf(gr*S.idr*10,0):'$'+nf(gr*10,2),'belum termasuk biaya cetak & pajak','','PAXGUSDT')}}
+/* kartu dibangun sekali, lalu hanya teks yang berubah yang ditulis (Tahap 5) */
+const cardEls=new Map();
+function setCard(box,key,l,v,s,sc,go){let el=cardEls.get(box.id+'|'+key);
+ if(!el){el=document.createElement('div');el.className='card';el.innerHTML='<div class="l"></div><div class="v"></div><div class="s"></div>';box.appendChild(el);cardEls.set(box.id+'|'+key,el)}
+ if(el.dataset.go!==go)el.dataset.go=go;const k=el.children;setText(k[0],l);setText(k[1],v);setText(k[2],s);setCls(k[2],'s '+(sc||'dim'));return el}
+function paintCards(){const t=k=>S.tick.get(k+'USDT'),b=t('BTC'),e=t('ETH'),g=t('PAXG'),so=t('SOL');
+ if(isOn('ringkasan')){const c=$('#cards'),f=(k,l,x,go)=>setCard(c,k,l,x?px(x.c):'—',x?pct(chg(x)):'',x&&cls(chg(x)),go);
+  f('btc','BITCOIN',b,'BTCUSDT');f('eth','ETHEREUM',e,'ETHUSDT');f('sol','SOLANA',so,'SOLUSDT');
+  setCard(c,'gold','EMAS / TROY OZ',g?px(g.c):'—',g&&S.idr?'≈ Rp'+nf(g.c*S.idr/31.1035,0)+' /gram':'',g&&cls(chg(g)),'#komoditas');
+  setCard(c,'idr','USD / IDR',S.idr?'Rp'+nf(S.idr,0):'—','kurs acuan harian','','#valas');
+  setCard(c,'cap','KAP. PASAR KRIPTO',G?big(G.total_market_cap.usd):'—',G?pct(G.market_cap_change_percentage_24h_usd)+' 24j':'',G&&cls(G.market_cap_change_percentage_24h_usd),'#onchain');
+  setCard(c,'dom','DOMINASI BTC',G?nf(G.market_cap_percentage.btc,1)+'%':'—',G?'ETH '+nf(G.market_cap_percentage.eth,1)+'%':'','','#onchain');
+  setCard(c,'fng','TAKUT & SERAKAH',FNG?FNG.v:'—',FNG?FNG.t:'','wr','#onchain')}
+ if(g&&isOn('komoditas')){const gr=g.c/31.1035,c=$('#gold');
+  setCard(c,'oz','EMAS SPOT / TROY OZ',px(g.c),pct(chg(g))+' 24j',cls(chg(g)),'PAXGUSDT');
+  setCard(c,'g1','EMAS / GRAM',S.idr?'Rp'+nf(gr*S.idr,0):'$'+nf(gr,2),'harga dunia, bukan harga toko/Antam','','PAXGUSDT');
+  setCard(c,'g10','EMAS / 10 GRAM',S.idr?'Rp'+nf(gr*S.idr*10,0):'$'+nf(gr*10,2),'belum termasuk biaya cetak & pajak','','PAXGUSDT')}}
 document.addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;const g=c.dataset.go;if(g[0]==='#')location.hash=g;else openSym(g,true)});
 function movers(){if(!$('#ringkasan').classList.contains('on'))return;const a=topN(150).map(t=>[t,chg(t)]).sort((x,y)=>y[1]-x[1]);
  const r=l=>'<table>'+l.map(([t,ch])=>'<tr data-s="'+t.s+'"><td><b>'+esc(t.b)+'</b></td><td>'+px(t.c)+'</td><td class="'+cls(ch)+'">'+pct(ch)+'</td></tr>').join('')+'</table>';
@@ -67,22 +74,34 @@ async function loadK(){initChart();if(!chart){$('#chart').innerHTML='<div class=
  catch(e){if(id===loadId){candle.setData([]);vol.setData([])}}}
 function onKline(k){if(!candle||k.i!==S.iv)return;const t=Math.floor(k.t/1000)+TZ;
  try{candle.update({time:t,open:+k.o,high:+k.h,low:+k.l,close:+k.c});vol.update(vbar(t,k.o,k.c,k.v))}catch(e){}}
-function onDepth(d){book=d;const n=Date.now();if(n-bookT<300)return;bookT=n;
- const A=d.asks.slice(0,11),Bd=d.bids.slice(0,11);let ca=0,cb=0;const as=A.map(x=>[+x[0],+x[1],ca+=+x[1]]),bs=Bd.map(x=>[+x[0],+x[1],cb+=+x[1]]),mx=Math.max(ca,cb)||1;
- const row=(x,c,col)=>'<tr><td class="'+c+'" style="text-align:left">'+pxu(x[0])+'</td><td>'+qf(x[1])+'<span class="bar" style="width:'+(x[2]/mx*100).toFixed(1)+'%;background:'+col+'"></span></td></tr>';
- const sp=as[0]&&bs[0]?as[0][0]-bs[0][0]:0;
- $('#ob').innerHTML=as.slice().reverse().map(x=>row(x,'dn','#ff5d5d')).join('')+'<tr class="sp"><td colspan="2">selisih '+pxu(sp)+'</td></tr>'+bs.map(x=>row(x,'up','#2fd17c')).join('')}
-function onTrade(d){trades.unshift(d);if(trades.length>23)trades.length=23;const n=Date.now();if(n-trT<250)return;trT=n;
- $('#trd').innerHTML=trades.map(x=>'<tr><td class="'+(x.m?'dn':'up')+'" style="text-align:left">'+pxu(+x.p)+'</td><td>'+qf(+x.q)+'</td><td class="dim">'+new Date(x.T).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour12:false})+'</td></tr>').join('')}
+/* buku order & transaksi: baris dibuat sekali, diperbarui hanya saat tab KRIPTO terlihat (Tahap 5) */
+let obRows=null,trRows=null;
+function obBuild(){if(obRows)return;const tb=$('#ob');obRows=[];const mk=(c,col)=>{const tr=document.createElement('tr');tr.innerHTML='<td style="text-align:left"></td><td><span class="bar"></span></td>';
+  const a=tr.children[0],q=tr.children[1],bar=q.firstChild,tx=document.createTextNode('');q.insertBefore(tx,bar);bar.style.background=col;a.className=c;tb.appendChild(tr);return{a,tx,bar}};
+ for(let i=0;i<11;i++)obRows.push(mk('dn','#ff5d5d'));
+ const sp=document.createElement('tr');sp.className='sp';sp.innerHTML='<td colspan="2"></td>';tb.appendChild(sp);obRows.sp=sp.firstChild;
+ for(let i=0;i<11;i++)obRows.push(mk('up','#2fd17c'))}
+function drawBook(){obBuild();const d=book,A=d?d.asks.slice(0,11):[],Bd=d?d.bids.slice(0,11):[];let ca=0,cb=0;
+ const as=A.map(x=>[+x[0],+x[1],ca+=+x[1]]),bs=Bd.map(x=>[+x[0],+x[1],cb+=+x[1]]),mx=Math.max(ca,cb)||1;
+ const fill=(r,x)=>{if(!x){setText(r.a,'');r.tx.data='';r.bar.style.width='0%';return}setText(r.a,pxu(x[0]));const q=qf(x[1]);if(r.tx.data!==q)r.tx.data=q;r.bar.style.width=(x[2]/mx*100).toFixed(1)+'%'};
+ const ar=as.slice().reverse();for(let i=0;i<11;i++)fill(obRows[i],ar[i-(11-ar.length)]);
+ for(let i=0;i<11;i++)fill(obRows[11+i],bs[i]);
+ setText(obRows.sp,d?'selisih '+pxu(as[0]&&bs[0]?as[0][0]-bs[0][0]:0):'')}
+function drawTrades(){const tb=$('#trd');if(!trRows){trRows=[];for(let i=0;i<23;i++){const tr=document.createElement('tr');tr.innerHTML='<td style="text-align:left"></td><td></td><td class="dim"></td>';tb.appendChild(tr);trRows.push(tr.children)}}
+ for(let i=0;i<23;i++){const x=trades[i],c=trRows[i];if(!x){setText(c[0],'');setText(c[1],'');setText(c[2],'');continue}
+  setCls(c[0],x.m?'dn':'up');setText(c[0],pxu(+x.p));setText(c[1],qf(+x.q));setText(c[2],new Date(x.T).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour12:false}))}}
+function onDepth(d){book=d;if(!isOn('kripto'))return;const n=Date.now();if(n-bookT<300)return;bookT=n;drawBook()}
+function onTrade(d){trades.unshift(d);if(trades.length>23)trades.length=23;if(!isOn('kripto'))return;const n=Date.now();if(n-trT<250)return;trT=n;drawTrades()}
+function kriptoShow(){drawBook();drawTrades();paintDetail();reorder()}
 const pxu=v=>{const a=Math.abs(v);return nf(v,a>=1000?2:a>=1?3:a>=.01?5:a>=.0001?7:9)};
 const qf=v=>v>=1e6?nf(v/1e6,2)+' jt':v>=1e3?nf(v/1e3,2)+' rb':nf(v,v>=1?3:5);
-function paintDetail(){const t=S.tick.get(S.sym);if(!t)return;const ch=chg(t);
- $('#d-p').textContent=px(t.c);$('#d-p').className='p '+(t.c>=t.pc?'up':'dn');$('#d-c').textContent=pct(ch);$('#d-c').className=cls(ch);
- $('#d-h').textContent=px(t.h);$('#d-l').textContent=px(t.l);$('#d-v').textContent=big(t.q)}
+function paintDetail(){if(!isOn('kripto'))return;const t=S.tick.get(S.sym);if(!t)return;const ch=chg(t),p=$('#d-p'),old=p.__t,nv=px(t.c);
+ setText(p,nv);setCls(p,'p '+(t.c>=t.pc?'up':'dn'));if(old&&old!==nv&&p.__s===S.sym)flash(p,t.c>=t.pc);p.__s=S.sym;setText($('#d-c'),pct(ch));setCls($('#d-c'),cls(ch));
+ setText($('#d-h'),px(t.h));setText($('#d-l'),px(t.l));setText($('#d-v'),big(t.q))}
 function streams(){const l=S.sym.toLowerCase();return [l+'@trade',l+'@depth20@100ms',l+'@kline_'+S.iv]}
 function openSym(sym,jump){wsSend('UNSUBSCRIBE',subs);const prev=S.rows.get(S.sym);S.sym=sym;if(prev)prev.classList.remove('sel');
  const r=S.rows.get(sym);if(r)r.classList.add('sel');
- subs=streams();wsSend('SUBSCRIBE',subs);trades=[];book=null;$('#ob').innerHTML='';$('#trd').innerHTML='';
+ subs=streams();wsSend('SUBSCRIBE',subs);trades=[];book=null;drawBook();drawTrades();
  $('#d-name').textContent=sym.slice(0,-4)+' / USDT';paintDetail();
  if(jump){if(!$('#kripto').classList.contains('on'))location.hash='#kripto';setTimeout(()=>{if(innerWidth<=900)$('#detail').scrollIntoView({behavior:'smooth',block:'start'})},60)}
  if($('#kripto').classList.contains('on'))loadK();else needK=true}

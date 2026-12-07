@@ -44,7 +44,7 @@ const BAD=/(UP|DOWN|BULL|BEAR)USDT$/,STB=new Set(['USDC','FDUSD','TUSD','USDP','
 function put(s,c,o,h,l,q){if(!s.endsWith('USDT')||BAD.test(s))return;const b=s.slice(0,-4);if(STB.has(b))return;
  const old=S.tick.get(s);S.tick.set(s,{s,b,c:+c,o:+o,h:+h,l:+l,q:+q,pc:old?old.c:+c});S.dirty.add(s)}
 function route(st,d){
- if(st==='!miniTicker@arr'){for(const t of d)put(t.s,t.c,t.o,t.h,t.l,t.q);return}
+ if(st==='!miniTicker@arr'){for(const t of d)put(t.s,t.c,t.o,t.h,t.l,t.q);scheduleRender();return}
  const low=S.sym.toLowerCase();if(!st.startsWith(low+'@'))return;
  if(st.endsWith('@trade'))onTrade(d);else if(st.includes('@depth'))onDepth(d);else if(st.includes('@kline_'))onKline(d.k);
 }
