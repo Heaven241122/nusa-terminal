@@ -410,28 +410,54 @@ function big(usd){const [v,p]=conv(usd);return bigv(v,p)}
 const pct=v=>v==null||!isFinite(v)?'—':(v>=0?'+':'')+nf(v,2)+'%';
 const cls=v=>v>=0?'up':'dn';
 const chg=t=>t&&t.o?(t.c-t.o)/t.o*100:0;
-async function J(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
+/* fetch JSON dengan batas waktu; error membawa kode status HTTP */
+async function J(u,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||15000);
+ try{const r=await fetch(u,{signal:c.signal});if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}return await r.json()}finally{clearTimeout(t)}}
 
 /* ---------- jam & status ---------- */
 setInterval(()=>{$('#clock').textContent=new Date().toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour12:false})+' WIB'},1000);
-function setConn(s){$('#dot').className='dot '+(s==='ok'?'ok':s==='bad'||s==='off'?'bad':'');$('#conn').textContent=s==='ok'?'LIVE':s==='bad'?'TERPUTUS':s==='off'?'OFFLINE':'MENYAMBUNG'}
+const CONN_TX={ok:'LIVE',stale:'TERTUNDA',wait:'MENYAMBUNG',bad:'TERPUTUS',off:'OFFLINE'};
+function setConn(s){$('#dot').className='dot '+(s==='ok'?'ok':s==='bad'||s==='off'?'bad':'');$('#conn').textContent=CONN_TX[s]||CONN_TX.wait}
+
+/* ---------- koneksi WebSocket tangguh: satu socket, watchdog, backoff+jitter, failover endpoint ---------- */
+function Conn(o){/* o: {url(i)->string|null, onMsg(data), onOpen(), onState(s), stale:ms} */
+ const c={ws:null,t:0,retry:0,fail:0,hi:0,last:0,opened:0,state:'',q:[],qT:0};
+ const set=s=>{if(c.state!==s){c.state=s;o.onState&&o.onState(s)}};
+ function again(){clearTimeout(c.t);const d=Math.min(15000,1000*Math.pow(2,c.retry++))*(0.5+Math.random()*0.5);c.t=setTimeout(connect,d)}
+ function drop(me){if(c.ws!==me)return;c.ws=null;c.q=[];
+  const lived=c.opened?Date.now()-c.opened:0;if(lived>=30000){c.retry=0;c.fail=0}
+  else if(!c.opened||++c.fail>=2){c.hi++;c.fail=0}/* gagal tersambung, atau putus <30 dtk dua kali → endpoint berikutnya */
+  c.opened=0;set(navigator.onLine===false?'off':'bad');try{me.close()}catch(e){}again()}
+ function connect(){clearTimeout(c.t);c.t=0;if(c.ws&&c.ws.readyState<2)return;const url=o.url(c.hi);if(!url)return;set('wait');let me;
+  try{me=c.ws=new WebSocket(url)}catch(e){c.ws=null;set('bad');again();return}
+  me.onopen=()=>{if(c.ws!==me)return;c.opened=c.last=Date.now();set('ok');o.onOpen&&o.onOpen()};
+  me.onmessage=e=>{if(c.ws!==me)return;c.last=Date.now();if(c.state!=='ok')set('ok');o.onMsg(e.data)};
+  me.onclose=()=>drop(me);
+  me.onerror=()=>{try{me.close()}catch(e){}}}
+ /* watchdog: tanpa pesan > stale/2 → TERTUNDA, > stale → putus paksa & sambung ulang */
+ setInterval(()=>{const me=c.ws;if(!me||me.readyState!==1)return;const g=Date.now()-c.last;if(g>o.stale)drop(me);else if(g>o.stale/2)set('stale')},2000);
+ /* antrean pesan kontrol: maks. 4/dtk (batas Binance 5/dtk) */
+ function flush(){c.qT=0;const me=c.ws;if(!c.q.length||!me||me.readyState!==1)return;me.send(c.q.shift());if(c.q.length)c.qT=setTimeout(flush,250)}
+ c.send=obj=>{if(!c.ws||c.ws.readyState!==1)return false;c.q.push(JSON.stringify(obj));if(!c.qT)c.qT=setTimeout(flush,c.q.length>1?250:0);return true};
+ c.connect=connect;
+ c.ensure=()=>{if(!c.ws||c.ws.readyState>1){c.retry=0;connect()}};
+ c.restart=()=>{const me=c.ws;if(me){c.ws=null;c.q=[];try{me.close()}catch(e){}}c.retry=0;connect()};
+ return c}
 
 /* ---------- Binance: REST + WebSocket ---------- */
-const RH=['https://data-api.binance.vision','https://api.binance.com','https://api1.binance.com'];let rhi=0;
-async function B(path){let err;for(let i=0;i<RH.length;i++){try{return await J(RH[(rhi+i)%RH.length]+path)}catch(e){err=e}}throw err}
+const RH=['https://data-api.binance.vision','https://api.binance.com','https://api1.binance.com'];let rhi=0,bPause=0;
+/* REST Binance: mulai dari host terakhir yang sehat; 429/418 = batas permintaan → jeda semua request 60 dtk */
+async function B(path){if(Date.now()<bPause)throw new Error('jeda batas permintaan Binance');let err;
+ for(let i=0;i<RH.length;i++){const k=(rhi+i)%RH.length;
+  try{const d=await J(RH[k]+path,8000);rhi=k;return d}
+  catch(e){err=e;if(e.status===429||e.status===418){bPause=Date.now()+60000;break}if(e.status===400)break}}throw err}
 const WSH=['wss://data-stream.binance.vision','wss://stream.binance.com:9443','wss://stream.binance.com:443'];
-let ws,wsi=0,retry=0,subs=[],wid=1,wsT=0;
-function wsSend(m,p){if(ws&&ws.readyState===1&&p.length)ws.send(JSON.stringify({method:m,params:p,id:wid++}))}
-/* satu socket saja: batalkan timer reconnect yang tertunda, abaikan event dari socket lama */
-function wsConnect(){clearTimeout(wsT);wsT=0;if(ws&&ws.readyState<2)return;setConn('wait');let opened=false,me;
- const again=()=>{clearTimeout(wsT);wsT=setTimeout(wsConnect,Math.min(15000,1000*Math.pow(2,retry++)))};
- try{me=ws=new WebSocket(WSH[wsi%WSH.length]+'/stream?streams=!miniTicker@arr')}catch(e){setConn('bad');again();return}
- me.onopen=()=>{if(ws!==me)return;opened=true;retry=0;setConn('ok');wsSend('SUBSCRIBE',subs)};
- me.onmessage=e=>{if(ws!==me)return;let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.stream)route(m.stream,m.data)};
- me.onclose=()=>{if(ws!==me)return;setConn(navigator.onLine===false?'off':'bad');if(!opened)wsi++;again()};
- me.onerror=()=>{try{me.close()}catch(e){}};
-}
-function wsEnsure(){if(!ws||ws.readyState>1){retry=0;wsConnect()}}
+let subs=[],wid=1;
+const MW=Conn({url:i=>WSH[i%WSH.length]+'/stream?streams=!miniTicker@arr',stale:10000,onState:setConn,
+ onOpen:()=>wsSend('SUBSCRIBE',subs),
+ onMsg:d=>{let m;try{m=JSON.parse(d)}catch(x){return}if(m.stream)route(m.stream,m.data)}});
+function wsSend(m,p){if(p.length)MW.send({method:m,params:p,id:wid++})}
+const wsConnect=MW.connect,wsEnsure=MW.ensure;
 addEventListener('online',wsEnsure);
 addEventListener('offline',()=>setConn('off'));
 const BAD=/(UP|DOWN|BULL|BEAR)USDT$/,STB=new Set(['USDC','FDUSD','TUSD','USDP','DAI','EUR','BUSD','USD1','XUSD','BFUSD','USDE','AEUR','EURI','USDS']);
@@ -687,7 +713,7 @@ const NATIVE=['1s','1m','3m','5m','15m','30m','1h','2h','4h','6h','8h','12h','1d
 const UNIT={s:1,m:60,h:3600,d:86400,w:604800};
 const MAXBARS=50000,MAXBASE=200000;
 const COL=['#36c5f0','#f2b84b','#c77dff','#ff8fab','#7bd389','#ffd166','#4cc9f0','#f4978e','#a0c4ff','#e9ff70'];
-const P={panes:[],active:0,layout:1,ws:null,sent:new Set(),wsi:0,retry:0,uid:1,wsT:0};
+const P={panes:[],active:0,layout:1,sent:new Set(),uid:1,conn:null};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const ivName=v=>v.replace(/^(\d+)s$/,'$1 dtk').replace(/^(\d+)m$/,'$1 mnt').replace(/^(\d+)h$/,'$1 jam').replace(/^(\d+)d$/,'$1 hari').replace(/^(\d+)w$/,'$1 mgg').replace(/^(\d+)M$/,'$1 bln');
 
@@ -970,17 +996,17 @@ const AP=()=>P.panes[P.active];
 
 /* ---------- WebSocket khusus PRO ---------- */
 function wantSubs(){const s=new Set();for(const p of P.panes){p.streams=streamsOf(p);p.streams.forEach(x=>s.add(x))}return s}
-function syncSubs(){const want=wantSubs();if(!P.ws||P.ws.readyState>1){if(want.size&&!P.connecting)proConnect();return}if(P.ws.readyState!==1)return;
+function syncSubs(){const want=wantSubs(),w=P.conn.ws;if(!w||w.readyState>1){if(want.size)P.conn.ensure();return}if(w.readyState!==1)return;
  const add=[...want].filter(x=>!P.sent.has(x)),rem=[...P.sent].filter(x=>!want.has(x));
- if(rem.length)P.ws.send(JSON.stringify({method:'UNSUBSCRIBE',params:rem,id:wid++}));if(add.length)P.ws.send(JSON.stringify({method:'SUBSCRIBE',params:add,id:wid++}));P.sent=want}
-function proConnect(){clearTimeout(P.wsT);P.wsT=0;if(P.ws&&P.ws.readyState<2)return;const want=wantSubs();if(!want.size)return;P.connecting=true;let opened=false,me;
- const again=()=>{clearTimeout(P.wsT);P.wsT=setTimeout(()=>{if(wantSubs().size)proConnect()},Math.min(15000,1000*Math.pow(2,P.retry++)))};
- try{me=P.ws=new WebSocket(WSH[P.wsi%WSH.length]+'/stream?streams='+[...want].join('/'))}catch(e){P.connecting=false;again();return}
- me.onopen=()=>{if(P.ws!==me)return;opened=true;P.connecting=false;P.retry=0;P.sent=want;syncSubs();$('#p-live').className='dot ok'};
- me.onmessage=e=>{if(P.ws!==me)return;let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.stream&&m.data)onProMsg(m.stream,m.data)};
- me.onclose=()=>{if(P.ws!==me)return;P.connecting=false;P.sent=new Set();$('#p-live').className='dot bad';if(!opened)P.wsi++;again()};
- me.onerror=()=>{try{me.close()}catch(e){}}}
-function proEnsure(){if(P.panes.length&&(!P.ws||P.ws.readyState>1)){P.retry=0;proConnect()}}
+ for(let i=0;i<rem.length;i+=100)P.conn.send({method:'UNSUBSCRIBE',params:rem.slice(i,i+100),id:wid++});for(let i=0;i<add.length;i+=100)P.conn.send({method:'SUBSCRIBE',params:add.slice(i,i+100),id:wid++});P.sent=want}
+/* URL koneksi memuat semua stream yang dibutuhkan; perubahan berikutnya lewat SUBSCRIBE/UNSUBSCRIBE */
+P.conn=Conn({stale:30000,
+ url:i=>{const want=wantSubs();if(!want.size)return null;P.urlWant=want;return WSH[i%WSH.length]+'/stream?streams='+[...want].join('/')},
+ onOpen:()=>{P.sent=P.urlWant||new Set();syncSubs()},
+ onMsg:d=>{let m;try{m=JSON.parse(d)}catch(x){return}if(m.stream&&m.data)onProMsg(m.stream,m.data)},
+ onState:s=>{if(s==='bad'||s==='off'||s==='wait')P.sent=new Set();$('#p-live').className='dot '+(s==='ok'?'ok':s==='bad'||s==='off'?'bad':'')}});
+const proConnect=()=>P.conn.connect();
+function proEnsure(){if(P.panes.length)P.conn.ensure()}
 addEventListener('online',proEnsure);
 
 /* ---------- toolbar ---------- */

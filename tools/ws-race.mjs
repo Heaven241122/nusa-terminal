@@ -15,8 +15,8 @@ await page.waitForTimeout(7000);
 const before = await page.evaluate(() => window.__nt.stats().wsOpen);
 for (let round = 0; round < 3; round++) {
   await page.evaluate(() => {
-    ws.close();
-    if (P.ws) P.ws.close();
+    MW.ws && MW.ws.close();
+    P.conn.ws && P.conn.ws.close();
     document.dispatchEvent(new Event('visibilitychange'));
     window.dispatchEvent(new Event('online'));
     setTimeout(() => document.dispatchEvent(new Event('visibilitychange')), 300);
@@ -25,7 +25,13 @@ for (let round = 0; round < 3; round++) {
 }
 await page.waitForTimeout(20000); // beri waktu semua timer reconnect tertunda berjalan
 const after = await page.evaluate(() => window.__nt.stats());
+// skenario watchdog: socket utama "membeku" (pesan diabaikan) → harus TERTUNDA lalu tersambung ulang
+await page.evaluate(() => { window.__frozen = MW.ws; MW.ws.onmessage = null; });
+const states = [];
+for (let i = 0; i < 16; i++) { await page.waitForTimeout(1000); states.push(await page.evaluate(() => document.querySelector('#conn').textContent)); }
+const recovered = await page.evaluate(() => MW.ws !== window.__frozen && MW.ws && MW.ws.readyState === 1);
+const final = await page.evaluate(() => window.__nt.stats().wsOpen);
 await browser.close();
-const ok = after.wsOpen === before && !errs.length;
-console.log(JSON.stringify({ before, afterOpen: after.wsOpen, wsMade: after.wsMade, errs, ok }));
+const ok = after.wsOpen === before && !errs.length && recovered && states.includes('TERTUNDA') && final === before;
+console.log(JSON.stringify({ before, afterOpen: after.wsOpen, wsMade: after.wsMade, states: [...new Set(states)], recovered, final, errs, ok }));
 process.exit(ok ? 0 : 1);

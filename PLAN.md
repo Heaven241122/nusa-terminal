@@ -237,7 +237,7 @@ Setelah setiap tahap: smoke test otomatis (`tools/smoke.mjs`, Chromium headless,
 |---|---|
 | 0 Alat ukur | ✅ selesai — overlay ?debug=1, tools/smoke.mjs, docs/baseline.md |
 | 1 Race reconnect WS | ✅ selesai — uji tools/ws-race.mjs: 9 socket → 2 socket |
-| 2 Heartbeat, backoff, failover, timeout | belum |
+| 2 Heartbeat, backoff, failover, timeout | ✅ selesai — Conn(): watchdog 10/30 dtk, backoff+jitter, failover, antrean 4 pesan/dtk, timeout REST, jeda 429/418 |
 | 3 Pecah file | belum |
 | 4 Iframe tab tersembunyi | belum |
 | 5 Render rAF + flash | belum |
