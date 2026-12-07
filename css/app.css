@@ -122,6 +122,8 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--pn2)}tr.sel{background:#
 @media(max-width:900px){.bw{grid-template-columns:1fr}.nwl{max-height:70vh;min-height:0}.tvgr>span{width:100%}}
 footer{padding:14px 12px 30px;color:var(--dim);font-size:11px;border-top:1px solid var(--ln);margin-top:14px}
 footer p{margin:0 0 8px;max-width:1100px;line-height:1.55}
+.age{font-weight:400;letter-spacing:0;font-size:10.5px}.age.wr{color:var(--wr)}.age.dn{color:var(--dn)}
+#stat{cursor:pointer}
 .disc{color:var(--dim);font-weight:400;letter-spacing:0;font-size:10.5px}
 @media(max-width:900px){
  .g2,.g3,.kr{grid-template-columns:1fr}

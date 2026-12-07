@@ -16,7 +16,7 @@
  <div class="top">
   <div class="logo"><b>NT</b><span>NUSA TERMINAL</span></div>
   <form class="cmd" id="cmdf"><span>&gt;</span><input id="cmd" autocomplete="off" spellcheck="false" placeholder="Ketik kode: BTC, BBCA, TLKM, NASDAQ:AAPL, BEI, VALAS…"></form>
-  <div class="stat"><span id="clock"></span><span class="dot" id="dot"></span><span id="conn">MENYAMBUNG</span></div>
+  <div class="stat" id="stat" title="Klik untuk melihat status semua sumber data" role="button" tabindex="0"><span id="clock"></span><span class="dot" id="dot"></span><span id="conn">MENYAMBUNG</span><span id="lag" class="wr"></span></div>
  </div>
  <div class="tape"><div id="tape"></div></div>
  <nav id="nav">
@@ -37,7 +37,7 @@
    <div class="pn"><h2>PETA PANAS KRIPTO</h2><div class="tvw" id="tv-cheat"></div></div>
   </div>
  </div>
-<div class="pn" style="margin-top:10px"><h2><span>BERITA TERBARU <small>Indonesia &amp; global</small></span><a class="btn" href="#berita" style="text-decoration:none">SEMUA BERITA &amp; SIARAN LANGSUNG ›</a></h2><div class="scr" style="max-height:420px" id="nw-mini"></div></div>
+<div class="pn" style="margin-top:10px"><h2><span>BERITA TERBARU <small>Indonesia &amp; global</small> <small class="age" data-age="news"></small></span><a class="btn" href="#berita" style="text-decoration:none">SEMUA BERITA &amp; SIARAN LANGSUNG ›</a></h2><div class="scr" style="max-height:420px" id="nw-mini"></div></div>
 </section>
 
 <section id="kripto">
@@ -54,7 +54,7 @@
    </div>
   </div>
   <div class="pn" style="order:1">
-   <h2><span>PASAR KRIPTO</span>
+   <h2><span>PASAR KRIPTO <small class="age" data-age="ws"></small></span>
     <span class="tools">
      <button class="btn on" data-view="live">REALTIME</button><button class="btn" data-view="cap">KAPITALISASI</button>
      <button class="btn" id="favb">★</button><button class="btn" id="curb">USD</button>
@@ -64,7 +64,7 @@
    <div class="scr" id="v-cap" style="display:none"><table><thead><tr><th>#  KOIN</th><th>HARGA</th><th class="hm">1J</th><th>24J</th><th class="hm">7H</th><th>KAP. PASAR</th><th class="hm">VOLUME</th></tr></thead><tbody id="tbcap"></tbody></table><div class="note" id="cap-note">Memuat…</div></div>
   </div>
  </div>
- <div class="pn" id="idx-pn" style="display:none;margin-top:10px"><h2>KRIPTO DI BURSA INDONESIA <small>Indodax · harga Rupiah langsung</small></h2><div class="scr" style="max-height:340px"><table><thead><tr><th>PASANGAN</th><th>HARGA (Rp)</th><th class="hm">TERTINGGI</th><th class="hm">TERENDAH</th><th>VOLUME (Rp)</th></tr></thead><tbody id="tbidx"></tbody></table></div></div>
+ <div class="pn" id="idx-pn" style="display:none;margin-top:10px"><h2>KRIPTO DI BURSA INDONESIA <small>Indodax · harga Rupiah langsung</small> <small class="age" data-age="idx"></small></h2><div class="scr" style="max-height:340px"><table><thead><tr><th>PASANGAN</th><th>HARGA (Rp)</th><th class="hm">TERTINGGI</th><th class="hm">TERENDAH</th><th>VOLUME (Rp)</th></tr></thead><tbody id="tbidx"></tbody></table></div></div>
 </section>
 
 <section id="bei">
@@ -93,13 +93,13 @@
 
 <section id="valas">
  <div class="grid g2">
-  <div class="pn"><h2>KONVERTER MATA UANG <small id="fx-date"></small></h2><div class="bd">
+  <div class="pn"><h2>KONVERTER MATA UANG <small id="fx-date"></small> <small class="age" data-age="fx"></small></h2><div class="bd">
    <div class="conv"><input id="fx-a" type="number" value="1" inputmode="decimal"><select id="fx-f"></select><select id="fx-t"></select></div>
    <div class="res" id="fx-r">—</div>
    <div class="dim" style="font-size:11px;margin-top:4px">Kurs acuan harian. Kurs bank dan money changer berbeda karena ada selisih jual-beli.</div>
   </div>
   <h2 style="border-top:1px solid var(--ln)">RIWAYAT 6 BULAN <small id="fx-pair"></small></h2><div id="fxchart"></div></div>
-  <div class="pn"><h2><span>KURS TERHADAP RUPIAH</span><span class="tools"><input id="fx-q" placeholder="Cari mata uang…"></span></h2>
+  <div class="pn"><h2><span>KURS TERHADAP RUPIAH <small class="age" data-age="fx"></small></span><span class="tools"><input id="fx-q" placeholder="Cari mata uang…"></span></h2>
    <div class="scr" style="max-height:560px"><table><thead><tr><th>MATA UANG</th><th>1 UNIT = Rp</th><th>PER 1 USD</th></tr></thead><tbody id="tbfx"></tbody></table><div class="note" id="fx-note">Memuat kurs…</div></div></div>
  </div>
  <div class="pn" style="margin-top:10px"><h2>KURS SILANG <small>pasar valas langsung</small></h2><div class="tvw" id="tv-cross"></div></div>
@@ -112,15 +112,15 @@
 
 <section id="onchain">
  <div class="grid g3">
-  <div class="pn"><h2>INDEKS TAKUT &amp; SERAKAH <small>kripto</small></h2><div class="bd" id="fng"><span class="dim">Memuat…</span></div></div>
-  <div class="pn"><h2>PASAR KRIPTO GLOBAL</h2><div id="glob"><div class="note">Memuat…</div></div></div>
-  <div class="pn"><h2>JARINGAN BITCOIN</h2><div id="btcnet"><div class="note">Memuat…</div></div></div>
+  <div class="pn"><h2>INDEKS TAKUT &amp; SERAKAH <small>kripto</small> <small class="age" data-age="fng"></small></h2><div class="bd" id="fng"><span class="dim">Memuat…</span></div></div>
+  <div class="pn"><h2>PASAR KRIPTO GLOBAL <small class="age" data-age="global"></small></h2><div id="glob"><div class="note">Memuat…</div></div></div>
+  <div class="pn"><h2>JARINGAN BITCOIN <small class="age" data-age="net"></small></h2><div id="btcnet"><div class="note">Memuat…</div></div></div>
  </div>
  <div class="grid g2" style="margin-top:10px">
-  <div class="pn"><h2>DANA TERKUNCI PER BLOCKCHAIN <small>TVL</small></h2><div class="scr" style="max-height:420px" id="chains"><div class="note">Memuat…</div></div></div>
-  <div class="pn"><h2>STABLECOIN TERBESAR</h2><div class="scr" style="max-height:420px" id="stables"><div class="note">Memuat…</div></div></div>
-  <div class="pn"><h2>VOLUME BURSA TERDESENTRALISASI <small>DEX 24 jam</small></h2><div class="scr" style="max-height:420px" id="dex"><div class="note">Memuat…</div></div></div>
-  <div class="pn"><h2>SEDANG RAMAI DICARI</h2><div class="scr" style="max-height:420px" id="trend"><div class="note">Memuat…</div></div></div>
+  <div class="pn"><h2>DANA TERKUNCI PER BLOCKCHAIN <small>TVL</small> <small class="age" data-age="chains"></small></h2><div class="scr" style="max-height:420px" id="chains"><div class="note">Memuat…</div></div></div>
+  <div class="pn"><h2>STABLECOIN TERBESAR <small class="age" data-age="stables"></small></h2><div class="scr" style="max-height:420px" id="stables"><div class="note">Memuat…</div></div></div>
+  <div class="pn"><h2>VOLUME BURSA TERDESENTRALISASI <small>DEX 24 jam</small> <small class="age" data-age="dex"></small></h2><div class="scr" style="max-height:420px" id="dex"><div class="note">Memuat…</div></div></div>
+  <div class="pn"><h2>SEDANG RAMAI DICARI <small class="age" data-age="trend"></small></h2><div class="scr" style="max-height:420px" id="trend"><div class="note">Memuat…</div></div></div>
  </div>
 </section>
 
@@ -220,7 +220,7 @@
     <form id="tv-add" class="tools" style="margin-top:10px"><input id="tv-an" placeholder="Nama (opsional)" style="width:140px"><input id="tv-aid" placeholder="ID kanal UC… atau tautan video YouTube" style="flex:1;min-width:200px"><button class="btn">+ TAMBAH KANAL</button></form>
     <div class="dim" style="font-size:11px;margin-top:8px">Kanal yang sedang tidak siaran langsung akan menampilkan pesan video tidak tersedia. Video mulai tanpa suara; klik ikon speaker di video untuk menyalakannya.</div>
    </div></div>
-  <div class="pn"><h2><span>BERITA TERKINI <small id="nw-st"></small></span><span class="tools"><button class="btn" id="nw-re">↻ PERBARUI</button></span></h2>
+  <div class="pn"><h2><span>BERITA TERKINI <small id="nw-st"></small> <small class="age" data-age="news"></small></span><span class="tools"><button class="btn" id="nw-re">↻ PERBARUI</button></span></h2>
    <div class="bd" style="padding-bottom:6px"><div class="tools" id="nw-cat"></div>
     <div class="tools" style="margin-top:8px"><input id="nw-q" placeholder="Cari: rupiah, BBCA, The Fed, emas…" style="flex:1;min-width:160px"><select id="nw-src"></select></div></div>
    <div class="scr nwl" id="nw-list"></div></div>

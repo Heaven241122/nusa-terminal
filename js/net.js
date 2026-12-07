@@ -38,7 +38,7 @@ const WSH=['wss://data-stream.binance.vision','wss://stream.binance.com:9443','w
 let subs=[],wid=1;
 const MW=Conn({url:i=>WSH[i%WSH.length]+'/stream?streams=!miniTicker@arr',stale:10000,onState:setConn,
  onOpen:re=>{wsSend('SUBSCRIBE',subs);if(re)resyncDetail()},
- onMsg:d=>{let m;try{m=JSON.parse(d)}catch(x){return}if(m.stream)route(m.stream,m.data)}});
+ onMsg:d=>{FR.ws?FR.ws.t=Date.now():fresh('ws');let m;try{m=JSON.parse(d)}catch(x){return}if(m.stream)route(m.stream,m.data)}});
 function wsSend(m,p){if(p.length)MW.send({method:m,params:p,id:wid++})}
 const wsConnect=MW.connect,wsEnsure=MW.ensure;
 addEventListener('online',wsEnsure);

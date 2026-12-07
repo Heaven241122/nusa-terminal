@@ -84,7 +84,7 @@ function pruneNews(){const lim=Date.now()-48*3600e3;for(const [k,x] of NW.items)
  if(NW.items.size>1500){const a=[...NW.items.values()].sort((x,y)=>x.t-y.t);for(let i=0;i<a.length-1500;i++)NW.items.delete(a[i].key)}}
 function queueFeeds(ids,force){const nowT=Date.now();for(const id of ids){const f=FEEDS.find(x=>x[0]===id);if(!f||NW.inq.has(id))continue;if(!force&&nowT-(NW.last[id]||0)<90000)continue;NW.inq.add(id);NW.queue.push(f)}pump()}
 function pump(){while(NW.busy<4&&NW.queue.length){const f=NW.queue.shift();NW.busy++;
- setTimeout(async()=>{try{const r=await getFeed(f);addItems(f,r.list);NW.st[f[0]]={ok:true,n:r.list.length,via:r.via,t:Date.now()}}catch(e){NW.st[f[0]]={ok:false,err:String(e&&e.message||e),t:Date.now()}}
+ setTimeout(async()=>{try{const r=await getFeed(f);addItems(f,r.list);fresh('news');NW.st[f[0]]={ok:true,n:r.list.length,via:r.via,t:Date.now()}}catch(e){NW.st[f[0]]={ok:false,err:String(e&&e.message||e),t:Date.now()}}
   NW.last[f[0]]=Date.now();NW.inq.delete(f[0]);NW.busy--;schedNews();pump()},NW.busy*220)}}
 let nwT=0;function schedNews(){if(nwT)return;nwT=setTimeout(()=>{nwT=0;renderNews();renderMini()},300)}
 function ago(t){const s=Math.max(0,(Date.now()-t)/1000);return s<60?'baru saja':s<3600?Math.floor(s/60)+' mnt lalu':s<86400?Math.floor(s/3600)+' jam lalu':Math.floor(s/86400)+' hari lalu'}

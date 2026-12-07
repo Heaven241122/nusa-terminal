@@ -53,7 +53,25 @@ document.addEventListener('visibilitychange',schedTick);addEventListener('hashch
 const hiddenSince=()=>document.hidden?(window.__hidAt||(window.__hidAt=Date.now())):(window.__hidAt=0);
 document.addEventListener('visibilitychange',hiddenSince);
 
+/* ---------- kesegaran data per sumber (Tahap 11) ----------
+   fresh(k) saat berhasil, freshFail(k, err) saat gagal. Label [data-age=k] diperbarui tiap detik (hanya yang terlihat):
+   abu-abu normal, kuning > 2× interval, merah > 5× interval atau percobaan terakhir gagal. */
+const FR={},FR_EXP={ws:5e3,fx:30*60e3,global:3*60e3,fng:60*60e3,chains:10*60e3,stables:10*60e3,dex:10*60e3,net:60e3,trend:15*60e3,cap:2*60e3,idx:30e3,news:10*60e3};
+const FR_NAME={ws:'Binance realtime (WebSocket)',fx:'Kurs acuan (open.er-api)',global:'CoinGecko global',fng:'Fear & Greed (alternative.me)',chains:'DeFiLlama TVL',stables:'DeFiLlama stablecoin',dex:'DeFiLlama DEX',net:'mempool.space',trend:'CoinGecko trending',cap:'CoinGecko kapitalisasi',idx:'Indodax',news:'Berita'};
+function fresh(k){const f=FR[k]||(FR[k]={});f.t=Date.now();f.err=null}
+function freshFail(k,e){const f=FR[k]||(FR[k]={});f.err=String(e&&e.message||e||'gagal').slice(0,120);f.ft=Date.now()}
+const ago2=ms=>ms<60e3?Math.max(0,Math.round(ms/1e3))+' dtk lalu':ms<3600e3?Math.round(ms/60e3)+' mnt lalu':Math.round(ms/3600e3)+' jam lalu';
+function freshState(k){const f=FR[k],e=FR_EXP[k]||60e3,failed=f&&f.err&&(!f.t||f.ft>f.t);
+ if(!f||!f.t)return failed?['dn','gagal dimuat','Gagal: '+f.err]:['dim','memuat…',''];const a=Date.now()-f.t;
+ return[failed||a>5*e?'dn':a>2*e?'wr':'dim','diperbarui '+ago2(a),(failed?'Percobaan terakhir gagal: '+f.err+'. ':'')+'Terakhir berhasil '+new Date(f.t).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour12:false})+' WIB']}
+
 /* ---------- jam & status ---------- */
-every('jam',1000,()=>{$('#clock').textContent=new Date().toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour12:false})+' WIB'},{delay:0});
+every('jam',1000,()=>{$('#clock').textContent=new Date().toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour12:false})+' WIB';
+ for(const el of document.querySelectorAll('[data-age]')){if(!el.offsetParent)continue;const [l,t,ti]=freshState(el.dataset.age);setText(el,'· '+t);setCls(el,'age '+l);if(el.title!==ti)el.title=ti}
+ const lag=$('#lag');if(lag)setText(lag,FR.ws&&FR.ws.t&&Date.now()-FR.ws.t>3000?' · data '+ago2(Date.now()-FR.ws.t):'')},{delay:0});
+/* klik status di header → ringkasan semua sumber */
+function showSources(){const rows=Object.keys(FR_NAME).filter(k=>FR[k]).map(k=>{const [l,t,ti]=freshState(k);return '<div><b>'+esc(FR_NAME[k])+'</b>: <span class="'+(l==='dim'?'up':l)+'">'+esc(t)+'</span>'+(ti&&l!=='dim'?'<br><span class="dim">'+esc(ti)+'</span>':'')+'</div>'});
+ toast('<b>STATUS SUMBER DATA</b>'+(rows.join('')||'<div>Belum ada data.</div>'),'',true)}
+$('#stat').addEventListener('click',showSources);$('#stat').addEventListener('keydown',e=>{if(e.key==='Enter')showSources()});
 const CONN_TX={ok:'LIVE',stale:'TERTUNDA',wait:'MENYAMBUNG',bad:'TERPUTUS',off:'OFFLINE'};
 function setConn(s){$('#dot').className='dot '+(s==='ok'?'ok':s==='bad'||s==='off'?'bad':'');$('#conn').textContent=CONN_TX[s]||CONN_TX.wait}
