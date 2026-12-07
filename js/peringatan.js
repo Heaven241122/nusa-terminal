@@ -3,7 +3,19 @@
    PERINGATAN (alerts)
    ===================================================================== */
 const AL={list:[],log:[],prev:new Map(),last:new Map(),cache:new Map(),busy:new Set()};
-try{AL.list=JSON.parse(localStorage.getItem('nt-alerts')||'[]');AL.log=JSON.parse(localStorage.getItem('nt-alog')||'[]')}catch(e){}
+/* Tahap 9: peringatan & riwayat divalidasi saat dimuat; riwayat menyimpan kondisi terstruktur, bukan HTML */
+const LKK=['price','chg','rsi','sma','ema','bbu','bbl','macdh','vol'],RKK=['num','price','sma','ema','bbu','bbl'],OPK=['xu','xd','gt','lt'];
+function vCond(c){if(!c||typeof c!=='object')return null;const l=V.oneOf(c.l,LKK),op=V.oneOf(c.op,OPK),r=V.oneOf(c.r,RKK);if(!l||!op||!r)return null;
+ const rv=r==='num'?V.num(c.rv):0;if(r==='num'&&rv==null)return null;return{l,ln:Math.round(V.num(c.ln,1,1000)||14),op,r,rv,rn:Math.round(V.num(c.rn,1,1000)||50)}}
+function vAlert(a){if(!a||typeof a!=='object')return null;const conds=V.arr(a.conds).map(vCond);if(!conds.length||conds.includes(null))return null;
+ const scope=V.oneOf(a.scope,['sym','fav','top']);if(!scope)return null;const sym=scope==='sym'?V.sym(a.sym):null;if(scope==='sym'&&!sym)return null;
+ return{id:V.str(a.id,30,/^a[0-9a-z]+$/)||'a'+Math.random().toString(36).slice(2,9),name:(V.str(a.name,200)||'').slice(0,40),scope,sym,top:V.oneOf(+a.top,[20,50,100])||50,conds,
+  tf:V.oneOf(a.tf,['1m','5m','15m','1h','4h','1d'])||'15m',mode:V.oneOf(a.mode,['once','every'])||'once',cool:V.oneOf(+a.cool,[60,300,900,3600])||300,on:!!a.on,fired:Math.round(V.num(a.fired,0)||0),created:V.num(a.created,0)||0}}
+function vLog(l){if(!l||typeof l!=='object')return null;const t=V.num(l.t,0),sym=V.sym(l.sym);if(t==null||!sym)return null;
+ const conds=l.conds?V.arr(l.conds).map(vCond):null,ok=conds&&conds.length&&!conds.includes(null);
+ return{t,sym,name:(V.str(l.name,200)||'').slice(0,40),conds:ok?conds:null,desc:ok?'':(V.str(l.desc,2000)||'').replace(/<[^>]*>/g,'')/* entri lama: HTML → teks */,price:V.num(l.price)}}
+AL.list=V.arr(V.json('nt-alerts',[])).map(vAlert).filter(Boolean);
+AL.log=V.arr(V.json('nt-alog',[])).map(vLog).filter(Boolean);
 const saveAL=()=>{try{localStorage.setItem('nt-alerts',JSON.stringify(AL.list));localStorage.setItem('nt-alog',JSON.stringify(AL.log.slice(0,200)))}catch(e){}};
 const LK=[['price','Harga'],['chg','Perubahan 24j (%)'],['rsi','RSI'],['sma','SMA'],['ema','EMA'],['bbu','Bollinger atas'],['bbl','Bollinger bawah'],['macdh','Histogram MACD'],['vol','Volume 24j (USD)']];
 const RK=[['num','Angka'],['price','Harga'],['sma','SMA'],['ema','EMA'],['bbu','Bollinger atas'],['bbl','Bollinger bawah']];
@@ -23,7 +35,7 @@ function scopeSyms(a){if(a.scope==='fav')return [...S.fav].slice(0,60);if(a.scop
 function renderAlerts(){$('#al-n').textContent=AL.list.filter(a=>a.on).length?'('+AL.list.filter(a=>a.on).length+')':'';if(!$('#peringatan').classList.contains('on'))return;
  const sc=a=>a.scope==='fav'?'★ Semua favorit':a.scope==='top'?'Top '+a.top+' volume':esc(a.sym.replace(/USDT$/,'/USDT'));
  $('#al-list').innerHTML=AL.list.length?'<table><thead><tr><th>NAMA / SIMBOL</th><th class="l">KONDISI</th><th class="l hm">TF</th><th class="l">MODE</th><th>TERPICU</th><th></th></tr></thead><tbody>'+AL.list.map(a=>'<tr data-id="'+a.id+'" style="cursor:default"><td><b>'+esc(a.name||'')+'</b> '+sc(a)+'</td><td class="l" style="white-space:normal">'+descAl(a)+'</td><td class="l hm">'+(a.conds.some(c=>isTech(c.l)||isTech(c.r))?a.tf:'—')+'</td><td class="l">'+(a.mode==='once'?'Sekali':'Berulang')+'</td><td>'+a.fired+'×</td><td><button class="btn'+(a.on?' on':'')+'" data-tg>'+(a.on?'AKTIF':'MATI')+'</button> <button class="btn" data-del style="color:var(--dn)">×</button></td></tr>').join('')+'</tbody></table>':'<div class="note">Belum ada peringatan. Buat di formulir di samping.</div>';
- $('#al-log').innerHTML=AL.log.length?'<table><tbody>'+AL.log.slice(0,100).map(l=>'<tr style="cursor:default"><td class="dim">'+new Date(l.t).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',hour12:false,day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'})+'</td><td class="l"><b>'+esc(l.sym.replace(/USDT$/,''))+'</b> '+esc(l.name||'')+'</td><td class="l" style="white-space:normal">'+l.desc+'</td><td>'+pxu(l.price)+'</td></tr>').join('')+'</tbody></table>':'<div class="note">Belum ada peringatan yang terpicu.</div>';
+ $('#al-log').innerHTML=AL.log.length?'<table><tbody>'+AL.log.slice(0,100).map(l=>'<tr style="cursor:default"><td class="dim">'+new Date(l.t).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',hour12:false,day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'})+'</td><td class="l"><b>'+esc(l.sym.replace(/USDT$/,''))+'</b> '+esc(l.name||'')+'</td><td class="l" style="white-space:normal">'+(l.conds?descAl(l):esc(l.desc))+'</td><td>'+(l.price!=null?pxu(l.price):'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="note">Belum ada peringatan yang terpicu.</div>';
  const n=$('#al-perm');try{n.textContent=!('Notification' in window)?'Notifikasi browser tidak didukung':Notification.permission==='granted'?'Notifikasi browser: AKTIF':'Aktifkan notifikasi browser';n.classList.toggle('on','Notification' in window&&Notification.permission==='granted')}catch(e){}}
 async function closesFor(sym,tf){const k=sym+'|'+tf,c=AL.cache.get(k);if(c&&now()-c.t<30000)return c.d;if(AL.busy.has(k))return c?c.d:null;AL.busy.add(k);
  try{const d=(await fetchK(sym,tf,300)).map(x=>x.c);AL.cache.delete(k);AL.cache.set(k,{t:now(),d});if(AL.cache.size>200)AL.cache.delete(AL.cache.keys().next().value);return d}catch(e){return c?c.d:null}finally{AL.busy.delete(k)}}
@@ -43,11 +55,11 @@ async function evalAlerts(){if(alRun)return;alRun=true;const fired=[];try{
  if(fired.length)notifyFired(fired)}finally{alRun=false}}
 function notifyFired(f){saveAL();renderAlerts();P.panes.forEach(alertLines);beep();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
  const one=f.length===1,x=f[0],plain=one?x.desc.replace(/<[^>]+>/g,''):'';
- if(one)toast('🔔 <b>'+esc(x.sym.replace(/USDT$/,''))+'</b> '+(x.a.name?esc(x.a.name)+' — ':'')+x.desc+' · '+pxu(x.price),'al');
- else toast('🔔 <b>'+f.length+' peringatan terpicu</b>: '+esc(f.slice(0,10).map(y=>y.sym.replace(/USDT$/,'')).join(', '))+(f.length>10?' dan lainnya':'')+'. Lihat riwayat di tab PERINGATAN.','al');
+ if(one)toast('🔔 <b>'+esc(x.sym.replace(/USDT$/,''))+'</b> '+(x.a.name?esc(x.a.name)+' — ':'')+x.desc+' · '+esc(pxu(x.price)),'al',true);
+ else toast('🔔 <b>'+f.length+' peringatan terpicu</b>: '+esc(f.slice(0,10).map(y=>y.sym.replace(/USDT$/,'')).join(', '))+(f.length>10?' dan lainnya':'')+'. Lihat riwayat di tab PERINGATAN.','al',true);
  try{if('Notification' in window&&Notification.permission==='granted')new Notification(one?'Peringatan '+x.sym.replace(/USDT$/,''):f.length+' peringatan terpicu',{body:one?plain+' · '+pxu(x.price):f.slice(0,10).map(y=>y.sym.replace(/USDT$/,'')).join(', ')})}catch(e){}}
 function fireAlert(a,sym,fired){a.fired++;if(a.mode==='once')a.on=false;const t=S.tick.get(sym),price=t?t.c:NaN,desc=descAl(a);
- AL.log.unshift({t:now(),sym,name:a.name,desc,price});fired.push({a,sym,desc,price})}
+ AL.log.unshift({t:now(),sym,name:a.name,conds:a.conds.map(c=>Object.assign({},c)),price:isFinite(price)?price:null});fired.push({a,sym,desc,price})}
 function alertLines(p){if(!p.main)return;(p.alines||[]).forEach(l=>{try{p.main.removePriceLine(l)}catch(e){}});p.alines=[];if(p.cfg.sp)return;
  for(const a of AL.list){if(!a.on||a.scope!=='sym'||a.sym!==p.cfg.sym)continue;for(const c of a.conds)if(c.l==='price'&&c.r==='num'&&isFinite(+c.rv))p.alines.push(p.main.createPriceLine({price:+c.rv,color:'#f2b84b',lineWidth:1,lineStyle:1,axisLabelVisible:true,title:'🔔'}))}}
 /* Tahap 8: lupakan status silang & jeda milik peringatan yang dimatikan/dihapus */
@@ -59,7 +71,7 @@ function setupAlerts(){
  $('#al-conds').addEventListener('change',e=>{const r=e.target.closest('.cond');if(r)fixCond(r)});
  $('#al-conds').addEventListener('click',e=>{if(e.target.closest('[data-rm]')&&$$('#al-conds .cond').length>1)e.target.closest('.cond').remove()});
  $('#al-form').onsubmit=e=>{e.preventDefault();const scope=$('#al-scope').value;let sym=null;
-  if(scope==='sym'){const s=parseSym($('#al-sym').value);if(!s||s.b){toast('Isi satu simbol, misalnya BTC.');return}if(S.tick.size&&!S.tick.has(s.a)){toast(esc(s.a)+' tidak ditemukan di Binance.');return}sym=s.a}
+  if(scope==='sym'){const s=parseSym($('#al-sym').value);if(!s||s.b){toast('Isi satu simbol, misalnya BTC.');return}if(S.tick.size&&!S.tick.has(s.a)){toast(s.a+' tidak ditemukan di Binance.');return}sym=s.a}
   if(scope==='fav'&&!S.fav.size){toast('Daftar favorit masih kosong. Tandai koin dengan ★ di tab KRIPTO.');return}
   const conds=$$('#al-conds .cond').map(r=>{const g=f=>r.querySelector('[data-f="'+f+'"]').value;return{l:g('l'),ln:Math.max(1,+g('ln')||14),op:g('op'),r:g('r'),rv:g('rv'),rn:Math.max(1,+g('rn')||50)}});
   for(const c of conds)if(c.r==='num'&&!isFinite(parseFloat(c.rv))){toast('Isi nilai angka pada setiap kondisi.');return}

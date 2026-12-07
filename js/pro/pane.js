@@ -5,6 +5,16 @@ function defCfg(i){return{sym:DEF_SYMS[i%DEF_SYMS.length],iv:i===0?'15m':['1h','
 function saveP(){try{localStorage.setItem('nt-pro',JSON.stringify({layout:P.layout,active:P.active,panes:P.panes.map(p=>p.cfg).concat(P.extra||[])}))}catch(e){}}
 /* Tahap 8: di HP maks. 4 grafik dirender; konfigurasi grafik lainnya tetap disimpan */
 const MOB_PANES=4,isMob=()=>innerWidth<=900;
+/* Tahap 9: konfigurasi PRO dari localStorage divalidasi; nilai tak dikenal diganti bawaan */
+function vInd(x){if(!x||!IND[x.type])return null;const d=IND[x.type],p={};for(const k in d.p){const v=V.num((x.p||{})[k],0,100000);p[k]=v==null?d.p[k]:v}
+ const src=V.str(x.src,30,/^(close|open|high|low|hl2|hlc3|ohlc4|volume|i\w{1,24}\.\d)$/)||'close';
+ const cols=Array.isArray(x.cols)?x.cols.map(c=>V.str(c,7,/^#[0-9a-fA-F]{6}$/)||undefined):undefined;
+ return{id:V.str(x.id,24,/^\w+$/)||'n'+Math.random().toString(36).slice(2,8),type:x.type,p,src,cols}}
+function vPaneCfg(c){c=c&&typeof c==='object'?c:{};const o={};
+ const sym=V.str(c.sym,40,/^[A-Z0-9]+([\/*+-][A-Z0-9]+)?$/);if(sym)o.sym=sym;const iv=V.str(c.iv,12,/^[\w.%]+$/);if(iv)o.iv=iv;
+ const type=V.oneOf(c.type,['candle','bar','heikin','volc','line','area']);if(type)o.type=type;
+ for(const k of ['vol','vp','pat'])if(typeof c[k]==='boolean')o[k]=c[k];
+ o.inds=V.arr(c.inds).map(vInd).filter(Boolean);return o}
 function loadP(){try{return JSON.parse(localStorage.getItem('nt-pro')||'null')}catch(e){return null}}
 function parseSym(raw){let v=String(raw||'').toUpperCase().replace(/\s+/g,'');if(!v)return null;
  const norm=t=>t.endsWith('USDT')?t:t+'USDT';const m=v.match(/^([A-Z0-9]+)([\/\*\+\-])([A-Z0-9]+)$/);

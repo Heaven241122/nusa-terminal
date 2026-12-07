@@ -2,7 +2,17 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const S={tick:new Map(),idr:null,cur:'USD',fav:new Set(),sym:'BTCUSDT',iv:'15m',q:'',favOnly:false,rows:new Map(),order:[],dirty:new Set(),rates:null};
-try{S.fav=new Set(JSON.parse(localStorage.getItem('nt-fav')||'[]'));S.cur=localStorage.getItem('nt-cur')||'USD'}catch(e){}
+/* ---------- validasi data dari localStorage & API (Tahap 9): nilai tak dikenal dibuang, bukan dirender ---------- */
+const V={
+ json(k,def){try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?def:v}catch(e){return def}},
+ arr:v=>Array.isArray(v)?v:[],
+ str:(v,max,re)=>typeof v==='string'&&v.length<=(max||200)&&(!re||re.test(v))?v:null,
+ num:(v,lo,hi)=>{if(v===null||v===''||typeof v==='boolean')return null;const n=+v;return Number.isFinite(n)&&(lo==null||n>=lo)&&(hi==null||n<=hi)?n:null},
+ oneOf:(v,list)=>list.includes(v)?v:null,
+ sym:v=>V.str(v,30,/^[A-Z0-9]{2,26}USDT$/),
+};
+S.fav=new Set(V.arr(V.json('nt-fav',[])).filter(V.sym));
+S.cur=V.oneOf(localStorage.getItem('nt-cur'),['USD','IDR'])||'USD';
 const save=()=>{try{localStorage.setItem('nt-fav',JSON.stringify([...S.fav]));localStorage.setItem('nt-cur',S.cur)}catch(e){}};
 
 /* ---------- format ---------- */

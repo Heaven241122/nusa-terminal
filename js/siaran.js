@@ -7,7 +7,11 @@ const TVCH=[
  ['France 24 English','c:UCQfwfsi5VrQ8yKZ-UWmAEFg','glb'],['CNA','c:UC83jt4dlz1Gjl58fzQrrKZg','glb'],['ABC News (AS)','c:UCBi2mrWuNuyYy4gbM6fU18Q','glb']];
 const TVG=[['keu','KEUANGAN'],['id','INDONESIA'],['glb','BERITA GLOBAL'],['own','KANAL SAYA']];
 const TV={bg:false,lay:1,slots:['c:UCIALMKvObZNtJ6AmdCLP7Lg','c:UCEAZeUIeJs0IjQiqTCdVSIg','c:UCGN9JsnkvK05v2lnTI_-uGA','c:UCNye-wNBqNL5ZzHSJj3l8Bg'],act:0,own:[],force:false};
-try{const s=JSON.parse(localStorage.getItem('nt-tv')||'null');if(s){Object.assign(TV,{lay:s.lay||1,slots:s.slots||TV.slots,own:s.own||[],bg:!!s.bg})}}catch(e){}
+/* Tahap 9: kunci kanal dari localStorage divalidasi sebelum masuk ke src/href */
+const chKey=k=>V.str(k,40,/^(c:UC[\w-]{22}|v:[\w-]{11})$/);
+{const s=V.json('nt-tv',null);if(s&&typeof s==='object'){const slots=V.arr(s.slots).map(chKey);
+ Object.assign(TV,{lay:V.oneOf(s.lay,[1,2,4])||1,slots:slots.length===4&&slots.every(Boolean)?slots:TV.slots,bg:!!s.bg,
+  own:V.arr(s.own).filter(o=>Array.isArray(o)&&chKey(o[1])).map(o=>[(V.str(o[0],200)||'Kanal').slice(0,30),o[1]])})}}
 const saveTV=()=>{try{localStorage.setItem('nt-tv',JSON.stringify({lay:TV.lay,slots:TV.slots,own:TV.own,bg:TV.bg}))}catch(e){}};
 const isFile=location.protocol==='file:';
 const allCh=()=>TVCH.concat(TV.own.map(o=>[o[0],o[1],'own']));

@@ -11,7 +11,8 @@ import { resolve, extname, join } from 'node:path';
 
 const root = resolve(new URL('..', import.meta.url).pathname);
 const req = createRequire(join(process.env.PW_DIR || root, 'package.json'));
-const { chromium } = req('playwright');
+const pw = req('playwright');
+const engine = process.env.BROWSER || 'chromium';
 const mode = process.argv[2] || 'file';
 const wait = (+process.argv[3] || 4) * 1000;
 const entry = process.env.ENTRY || 'index.html';
@@ -23,16 +24,17 @@ if (mode === 'http') {
     try {
       const p = join(root, decodeURIComponent(rq.url.split('?')[0]).replace(/^\/+/, '') || entry);
       if (!p.startsWith(root)) throw 0;
+      const body = await readFile(p);
       rs.writeHead(200, { 'content-type': types[extname(p)] || 'application/octet-stream' });
-      rs.end(await readFile(p));
+      rs.end(body);
     } catch { rs.writeHead(404); rs.end(); }
   }).listen(0);
   base = 'http://localhost:' + server.address().port + '/' + entry;
 } else base = 'file://' + join(root, entry);
 
-const browser = await chromium.launch();
+const browser = await pw[engine].launch();
 const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
-const errors = [], cors = [], netfail = new Map(), ours = u => !u || u.startsWith('file://') || u.includes('localhost');
+const errors = [], cors = [], netfail = new Map(), ours = u => !u || u.startsWith('file://') || /^http:\/\/localhost[:/]/.test(u);
 page.on('pageerror', e => errors.push('pageerror: ' + (e.stack || e.message).split('\n').slice(0, 3).join(' | ')));
 page.on('console', m => {
   if (m.type() !== 'error') return;
@@ -40,7 +42,7 @@ page.on('console', m => {
   const t = m.text();
   if (/Failed to load resource|net::ERR_|ERR_NAME|status of 4\d\d|status of 5\d\d/.test(t)) return; // gangguan jaringan, dilaporkan terpisah
   if (!ours(loc)) return; // error dari iframe/skrip pihak ketiga
-  if (/blocked by CORS policy/.test(t)) { cors.push(t.match(/fetch at '([^']+)'/)?.[1]?.slice(0, 90) || t.slice(0, 90)); return; }
+  if (/blocked by CORS policy|Cross-Origin Request Blocked/.test(t)) { cors.push((t.match(/fetch at '([^']+)'/) || t.match(/resource at (\S+?)\. /) || [])[1]?.slice(0, 90) || t.slice(0, 90)); return; }
   errors.push('console: ' + t.slice(0, 300) + ' @' + loc.split('/').pop() + ':' + m.location().lineNumber);
 });
 page.on('requestfailed', r => { const h = new URL(r.url()).host; netfail.set(h, (netfail.get(h) || 0) + 1); });
@@ -79,6 +81,6 @@ const info = await page.evaluate(() => ({
 }));
 await browser.close();
 server && server.close();
-console.log(JSON.stringify({ mode, url: base, errors, corsCount: cors.length, cors, info, netfail: Object.fromEntries(netfail) }, null, 1));
+console.log(JSON.stringify({ engine, mode, url: base, errors, corsCount: cors.length, cors, info, netfail: Object.fromEntries(netfail) }, null, 1));
 if (process.env.SCENARIO_OUT) await import('node:fs').then(fs => fs.writeFileSync(process.env.SCENARIO_OUT, JSON.stringify({ errors, cors, info })));
 process.exit(errors.length ? 1 : 0);

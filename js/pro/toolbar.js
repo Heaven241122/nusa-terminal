@@ -28,7 +28,7 @@ function setupToolbar(){
  $('#p-iv').innerHTML=IVS_SEL.map(v=>'<option value="'+v+'">'+(v.endsWith('T')?v.slice(0,-1)+' tick':v[0]==='R'?'Rentang '+v.slice(1):ivName(v))+'</option>').join('')+'<option value="__c">Kustom…</option>';
  $('#p-lay').onchange=e=>setLayout(+e.target.value);
  $('#p-symf').onsubmit=e=>{e.preventDefault();const s=parseSym($('#p-sym').value);if(!s){toast('Simbol tidak dikenali.');return}
-  if(S.tick.size&&(![s.a,s.b].filter(Boolean).every(x=>S.tick.has(x)||x==='PAXGUSDT'))){toast('Pasangan '+esc([s.a,s.b].filter(x=>x&&!S.tick.has(x)).join(', '))+' tidak ada di Binance (USDT).');return}
+  if(S.tick.size&&(![s.a,s.b].filter(Boolean).every(x=>S.tick.has(x)||x==='PAXGUSDT'))){toast('Pasangan '+([s.a,s.b].filter(x=>x&&!S.tick.has(x)).join(', '))+' tidak ada di Binance (USDT).');return}
   $('#p-sym').blur();applyCfg(c=>{c.sym=s.label},true)};
  $('#p-iv').onchange=e=>{const v=e.target.value;if(v==='__c'){$('#p-ivc').style.display='';$('#p-ivc').focus();e.target.value=AP().cfg.iv;return}applyCfg(c=>{c.iv=v},true)};
  $('#p-ivf').onsubmit=e=>{e.preventDefault();const v=$('#p-ivc').value.trim(),iv=parseIv(v);if(!iv){toast('Interval tidak valid. Contoh: 45s, 7m, 10h, 2d, 3w, 250T, R50, R0.5%');return}$('#p-ivc').value='';$('#p-ivc').style.display='none';applyCfg(c=>{c.iv=iv.label},true)};
@@ -63,7 +63,7 @@ function indModal(){const p=AP(),c=p.cfg,box=$('#p-mbody');
  h+=c.inds.length?'':'<div class="dim">Belum ada indikator di grafik ini.</div>';
  c.inds.forEach((ind,i)=>{const d=IND[ind.type];if(!d)return;
   const opts=SRC.map(s=>'<option value="'+s[0]+'"'+(ind.src===s[0]?' selected':'')+'>'+s[1]+'</option>').join('')+c.inds.slice(0,i).map(o=>IND[o.type].out.map((nm,k)=>{const v='i'+o.id+'.'+k;return '<option value="'+v+'"'+(ind.src===v?' selected':'')+'>'+esc(nm+' — '+labelInd(o))+'</option>'}).join('')).join('');
-  h+='<div class="indr" data-i="'+i+'"><b>'+esc(d.n)+'</b>'+Object.keys(d.p).map(k=>'<label>'+k.replace('_',' ')+' <input type="number" step="any" data-pk="'+k+'" value="'+((ind.p||{})[k]??d.p[k])+'"></label>').join('')+
+  h+='<div class="indr" data-i="'+i+'"><b>'+esc(d.n)+'</b>'+Object.keys(d.p).map(k=>'<label>'+k.replace('_',' ')+' <input type="number" step="any" data-pk="'+k+'" value="'+(+((ind.p||{})[k]??d.p[k])||0)+'"></label>').join('')+
    (d.src?'<label>sumber <select data-src>'+opts+'</select></label>':'')+'<span class="tools">'+d.out.map((nm,k)=>'<input type="color" data-col="'+k+'" title="Warna '+esc(nm)+'" value="'+((ind.cols&&ind.cols[k])||(d.cols&&d.cols[k])||COL[k%COL.length])+'">').join('')+
    '<button class="btn" data-up>↑</button><button class="btn" data-del style="color:var(--dn)">HAPUS</button></span></div>'});
  box.innerHTML=h}
@@ -86,5 +86,5 @@ function exportCSV(){const p=AP();if(!p||!p.shown.length){toast('Belum ada data.
  let s='waktu_wib,open,high,low,close,volume,volume_beli_agresif'+cols.map(c=>','+JSON.stringify(c[0])).join('')+'\n';
  b.forEach((x,i)=>{s+=new Date((x.t+TZ)*1000).toISOString().replace('T',' ').slice(0,19)+','+f(x.o)+','+f(x.h)+','+f(x.l)+','+f(x.c)+','+f(x.v)+','+f(x.bv)+cols.map(c=>','+f(c[1][i])).join('')+'\n'});
  const name=p.cfg.sym.replace(/[^A-Z0-9]+/g,'_')+'_'+p.cfg.iv+'_'+b.length+'bar.csv';
- try{const u=URL.createObjectURL(new Blob([s],{type:'text/csv'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('Mengunduh '+esc(name))}
+ try{const u=URL.createObjectURL(new Blob([s],{type:'text/csv'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('Mengunduh '+name)}
  catch(e){navigator.clipboard&&navigator.clipboard.writeText(s).then(()=>toast('Data disalin ke clipboard.'),()=>toast('Ekspor gagal di browser ini.'))}}

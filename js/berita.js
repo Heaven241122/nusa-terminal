@@ -49,7 +49,8 @@ const NPX=[
  ['rss2json',u=>'https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(u)]
 ];
 const NW={items:new Map(),st:{},last:{},fpx:{},cat:'all',q:'',src:'',loaded:new Set(),busy:0,queue:[],inq:new Set()};
-try{NW.fpx=JSON.parse(localStorage.getItem('nt-fpx')||'{}');NW.cat=localStorage.getItem('nt-ncat')||'all'}catch(e){}
+{const f=V.json('nt-fpx',{});if(f&&typeof f==='object')for(const k in f){const v=V.num(f[k],0,9);if(v!=null&&/^[\w-]{1,12}$/.test(k))NW.fpx[k]=Math.round(v)}
+ NW.cat=V.oneOf(localStorage.getItem('nt-ncat'),NCATS.map(c=>c[0]))||'all'}
 
 function tmo(ms){if(AbortSignal.timeout)return AbortSignal.timeout(ms);const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal}
 const kid=(el,n)=>{for(const c of el.children)if(c.localName===n)return c;return null};

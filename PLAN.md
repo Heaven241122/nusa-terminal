@@ -247,7 +247,7 @@ Setelah setiap tahap: smoke test otomatis (`tools/smoke.mjs`, Chromium headless,
 | 6 Penjadwal + visibilitychange | ✅ selesai — setInterval permanen 16→0; polling dijeda saat tersembunyi; peringatan harga dipicu data WS |
 | 7 Resync setelah reconnect | ✅ selesai — putus 3 mnt: 0 lubang candle, 9 candle cocok dengan REST, bar tick lanjut |
 | 8 Batas memori | ✅ selesai — pemangkasan PRO live, maks. 4 grafik di HP, berita ≤1.500/48 jam, cache peringatan LRU 200 |
-| 9 Hardening keamanan | belum |
+| 9 Hardening keamanan | ✅ selesai — validasi localStorage/API, riwayat terstruktur, toast teks, SRI + cadangan jsDelivr, CSP (Chromium & Firefox) |
 | 10 Kepatuhan & atribusi | belum |
 | 11 Status per panel | belum |
 | 12 Ketahanan berita | belum |
@@ -341,6 +341,7 @@ Setelah setiap tahap: smoke test otomatis (`tools/smoke.mjs`, Chromium headless,
 - `toast()` menerima teks biasa secara default; HTML hanya lewat parameter eksplisit.
 - Tambah `integrity` + `crossorigin` pada skrip lightweight-charts (versi sudah dipin 5.3.0). TradingView tidak menyediakan file versioned, jadi dicatat sebagai risiko yang diterima.
 - Tambah CSP lewat `<meta http-equiv>` (dimungkinkan setelah Tahap 3 karena skrip tidak lagi inline): `script-src 'self' https://unpkg.com https://s3.tradingview.com; frame-src https://www.youtube.com https://*.tradingview-widget.com https://s.tradingview.com; connect-src` berisi daftar API + proxy; `object-src 'none'; base-uri 'none'`.
+- **Hasil uji 2026-12-07:** `'self'` mencakup skrip lokal dari `file://` di Chromium 159 dan Firefox (Playwright); tidak perlu `file:`. `connect-src` sementara masih memuat host feed RSS yang diambil langsung, lalu dipangkas di Tahap 12.
 - **Catatan `file://`:** di beberapa browser, `'self'` tidak cocok dengan skrip lokal dari `file://` (origin-nya opaque). Uji CSP di `file://` pada Chrome dan Firefox. Jika skrip lokal terblokir, tambahkan `file:` ke `script-src`/`style-src`, atau pasang CSP hanya saat `location.protocol !== 'file:'` lewat skrip kecil pertama. Pilih yang lolos uji di kedua browser.
 - **Tes:** suntik `localStorage.setItem('nt-alog', JSON.stringify([{t:Date.now(),sym:'X',desc:'<img src=x onerror=alert(1)>',price:1}]))` lalu reload → teks tampil sebagai teks, tanpa alert. Uji yang sama untuk `nt-tv`. Console tanpa pelanggaran CSP di semua tab.
 

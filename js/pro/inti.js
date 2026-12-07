@@ -13,7 +13,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const ivName=v=>v.replace(/^(\d+)s$/,'$1 dtk').replace(/^(\d+)m$/,'$1 mnt').replace(/^(\d+)h$/,'$1 jam').replace(/^(\d+)d$/,'$1 hari').replace(/^(\d+)w$/,'$1 mgg').replace(/^(\d+)M$/,'$1 bln');
 
 /* ---------- toast & bunyi ---------- */
-function toast(msg,kind){const box=$('#toasts');while(box.children.length>=5)box.firstElementChild.remove();const d=document.createElement('div');d.className='toast '+(kind||'');d.innerHTML=msg;box.appendChild(d);setTimeout(()=>{d.style.opacity='0';setTimeout(()=>d.remove(),400)},kind==='al'?12000:4000)}
+function toast(msg,kind,html){/* Tahap 9: teks biasa kecuali html=true */const box=$('#toasts');while(box.children.length>=5)box.firstElementChild.remove();const d=document.createElement('div');d.className='toast '+(kind||'');if(html)d.innerHTML=msg;else d.textContent=msg;box.appendChild(d);setTimeout(()=>{d.style.opacity='0';setTimeout(()=>d.remove(),400)},kind==='al'?12000:4000)}
 let actx=null;
 function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime;[0,.18,.36].forEach((o,i)=>{const g=actx.createGain(),os=actx.createOscillator();os.frequency.value=i===2?1320:880;os.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.0001,t+o);g.gain.exponentialRampToValueAtTime(.25,t+o+.02);g.gain.exponentialRampToValueAtTime(.0001,t+o+.15);os.start(t+o);os.stop(t+o+.16)})}catch(e){}}
 
