@@ -10,4 +10,5 @@ $('#ui-pop').addEventListener('click',e=>{if(e.target.closest('[data-x]'))uiTogg
 document.addEventListener('click',()=>{if(!$('#ui-pop').hidden)uiToggle(false)});
 $('#ui-flash').addEventListener('change',e=>{UI.flash=e.target.value;saveUI();uiApply()});
 RM.addEventListener&&RM.addEventListener('change',uiApply);
+addEventListener('hashchange',()=>{if(!$('#ui-pop').hidden)uiToggle(false)});/* review: panel tidak boleh menutupi tab lain */
 uiApply();

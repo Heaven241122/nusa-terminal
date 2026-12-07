@@ -27,7 +27,7 @@ function newPane(cfg){const p={id:P.uid++,cfg,base:[],baseB:[],bars:[],shown:[],
  el.innerHTML='<div class="pph"><b class="pps"></b><span class="ppi dim"></span><span class="ppp"></span><span class="ppc"></span><span class="ppo dim"></span><span class="ppx" title="Tutup grafik ini">×</span></div><div class="ppb"><canvas class="vpc"></canvas><div class="ppm"></div></div>';
  p.el=el;p.box=el.querySelector('.ppb');p.vpc=el.querySelector('.vpc');p.msg=el.querySelector('.ppm');
  el.addEventListener('pointerdown',()=>setActive(P.panes.indexOf(p)),true);
- el.querySelector('.ppx').onclick=e=>{e.stopPropagation();if(P.panes.length>1){const i=P.panes.indexOf(p);P.panes.splice(i,1);destroyPane(p);P.layout=P.panes.length;$('#p-lay').value=String(closestLay(P.layout));if(P.active>=P.panes.length)P.active=P.panes.length-1;layoutGrid();saveP();syncToolbar()}};
+ el.querySelector('.ppx').onclick=e=>{e.stopPropagation();if(P.panes.length>1){P.extra=[];const i=P.panes.indexOf(p);P.panes.splice(i,1);destroyPane(p);P.layout=P.panes.length;$('#p-lay').value=String(closestLay(P.layout));if(P.active>=P.panes.length)P.active=P.panes.length-1;layoutGrid();saveP();syncToolbar()}};
  return p}
 function closestLay(n){return [1,2,3,4,6,8,9,12,16].find(x=>x>=n)||16}
 function destroyPane(p){p.dead=true;p.load++;clearTimeout(p.rT);if(p.vpq)cancelAnimationFrame(p.vpq);p.ro&&p.ro.disconnect();clearInterval(p.replay&&p.replay.timer);try{p.chart&&p.chart.remove()}catch(e){}p.chart=null;p.el.remove();p.cfg.__dead=true;syncSubs()}

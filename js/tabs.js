@@ -19,7 +19,9 @@ const heat=()=>tv('tv-heat','stock-heatmap',{exchanges:[],dataSource:$('#hm-s').
 $('#scr-m').onchange=scr;$('#hm-s').onchange=heat;
 const CMD=[['Emas','OANDA:XAUUSD'],['Perak','OANDA:XAGUSD'],['Minyak WTI','TVC:USOIL'],['Minyak Brent','TVC:UKOIL'],['Gas Alam','OANDA:NATGASUSD'],['Tembaga','OANDA:XCUUSD'],['Platinum','OANDA:XPTUSD'],['Paladium','OANDA:XPDUSD'],['Emas vs Rupiah','FX_IDC:XAUIDR']];
 const BEI=[['Perbankan','BBCA BBRI BMRI BBNI BRIS BBTN BNGA BDMN NISP PNBN BTPS ARTO BJBR BJTM MEGA'],['Telekomunikasi & teknologi','TLKM ISAT EXCL TOWR TBIG MTEL GOTO BUKA EMTK DCII'],['Konsumer & ritel','ICBP INDF UNVR MYOR CPIN JPFA GGRM HMSP AMRT MAPI ACES ULTJ CMRY'],['Energi & tambang','ADRO AADI PTBA ITMG BUMI BYAN HRUM ADMR MEDC PGAS AKRA ANTM INCO MDKA TINS AMMN PTRO'],['Bahan dasar & kimia','TPIA BRPT BREN CUAN SMGR INTP INKP TKIM'],['Industri & otomotif','ASII UNTR AUTO SMSM IMAS'],['Properti & konstruksi','BSDE CTRA PWON SMRA PANI JSMR WIKA PTPP ADHI'],['Kesehatan','KLBF SIDO MIKA HEAL SILO KAEF']];
-function goStock(sym){if(location.hash!=='#saham'){stSym=sym;if(done.has('saham'))setStock(sym);location.hash='#saham'}else setStock(sym)}
+/* review B10: widget dibangun ulang setelah tab SAHAM terlihat (autosize butuh ukuran nyata) */
+let stockPending=false;
+function goStock(sym){if(location.hash!=='#saham'){stSym=sym;if(done.has('saham'))stockPending=true;location.hash='#saham'}else setStock(sym)}
 const beiScr=()=>tv('tv-bei','screener',{defaultColumn:$('#bei-c').value,defaultScreen:$('#bei-s').value,market:'indonesia',showToolbar:true},Math.max(620,innerHeight-170));
 $('#bei-s').onchange=beiScr;$('#bei-c').onchange=beiScr;
 $('#bei-f').onsubmit=e=>{e.preventDefault();const v=$('#bei-q').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(v){$('#bei-q').value='';goStock('IDX:'+v)}};
@@ -50,6 +52,7 @@ function show(){let id=(location.hash||'#ringkasan').slice(1);if(!INIT[id])id='r
  if(!done.has(id)){done.add(id);INIT[id]()}
  if(TVTABS.includes(id)){const k=tvLru.indexOf(id);if(k>=0)tvLru.splice(k,1);tvLru.push(id);while(tvLru.length>2)tvEvict(tvLru.shift())}
  if(id==='kripto'){kriptoShow();if(needK){needK=false;loadK()}}
+ if(id==='saham'&&stockPending){stockPending=false;setStock(stSym)}
  if(id==='valas')fxHist();
  if(id==='komoditas'&&!(MET.XAG&&Date.now()-MET.XAG.t<10*60e3))loadMetals();/* perak, platinum, paladium, tembaga */
  paintOn();movers();scrollTo(0,0);setTimeout(()=>scrollTo(0,0),0)}

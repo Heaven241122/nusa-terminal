@@ -52,9 +52,13 @@ function paintCards(){const t=k=>S.tick.get(k+'USDT'),b=t('BTC'),e=t('ETH'),gd=g
  if(gd&&isOn('komoditas')){const gr=gd.p/31.1035,c=$('#gold');
   setCard(c,'oz','EMAS SPOT / TROY OZ',px(gd.p),gd.src+(gd.ch!=null?' · PAXG 24j '+pct(gd.ch):''),gd.ch!=null?cls(gd.ch):'dim','PAXGUSDT');
   setCard(c,'g1','EMAS / GRAM',S.idr?'Rp'+nf(gr*S.idr,0):'$'+nf(gr,2),'harga dunia, bukan harga toko/Antam','','PAXGUSDT');
-  setCard(c,'g10','EMAS / 10 GRAM',S.idr?'Rp'+nf(gr*S.idr*10,0):'$'+nf(gr*10,2),'belum termasuk biaya cetak & pajak','','PAXGUSDT');
-  for(const [k,l] of METS){const m=MET[k];if(m&&Date.now()-m.t<10*60e3)setCard(c,k,l,px(m.p),'spot · Gold-API','dim','#komoditas')}}}
-document.addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;const g=c.dataset.go;if(g[0]==='#')location.hash=g;else openSym(g,true)});
+  setCard(c,'g10','EMAS / 10 GRAM',S.idr?'Rp'+nf(gr*S.idr*10,0):'$'+nf(gr*10,2),'belum termasuk biaya cetak & pajak','','PAXGUSDT')}
+ /* review B7: kartu logam lain tidak bergantung pada emas; kartu basi (> 10 mnt) disembunyikan; klik menggulir ke grafiknya */
+ if(isOn('komoditas')){const c=$('#gold');for(const [k,l,ci] of METS){const m=MET[k],ok=m&&Date.now()-m.t<10*60e3,el0=cardEls.get('gold|'+k);
+  if(ok){cardFlash(el0,m.p);const el=setCard(c,k,l,px(m.p),'spot · Gold-API · klik untuk grafik','dim','@tv-c'+ci);el.hidden=false}else if(el0)el0.hidden=true}}}
+document.addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;const g=c.dataset.go;if(!g)return;
+ if(g[0]==='@'){const t=document.getElementById(g.slice(1));if(t)t.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'center'});return}
+ if(g[0]==='#')location.hash=g;else openSym(g,true)});
 function movers(){if(!$('#ringkasan').classList.contains('on'))return;const a=topN(150).map(t=>[t,chg(t)]).sort((x,y)=>y[1]-x[1]);
  const r=l=>'<table>'+l.map(([t,ch])=>'<tr data-s="'+t.s+'"><td><b>'+esc(t.b)+'</b></td><td>'+px(t.c)+'</td><td class="'+cls(ch)+'">'+pct(ch)+'</td></tr>').join('')+'</table>';
  $('#gain').innerHTML=r(a.slice(0,8));$('#lose').innerHTML=r(a.slice(-8).reverse())}
@@ -99,7 +103,7 @@ function onDepth(d){book=d;if(!isOn('kripto'))return;const n=Date.now();if(n-boo
 function onTrade(d){trades.unshift(d);if(trades.length>23)trades.length=23;if(!isOn('kripto'))return;const n=Date.now();if(n-trT<250)return;trT=n;drawTrades()}
 /* Tahap 7: setelah sambung ulang, candle yang terlewat diambil ulang; buku order dikosongkan sampai snapshot baru tiba */
 function resyncDetail(){book=null;if(isOn('kripto')){drawBook();loadK()}else needK=true}
-function kriptoShow(){drawBook();drawTrades();paintDetail();reorder()}
+function kriptoShow(){drawBook();drawTrades();paintDetail();reorder();renderIdx()/* review B5 */}
 const pxu=v=>{const a=Math.abs(v);return nf(v,a>=1000?2:a>=1?3:a>=.01?5:a>=.0001?7:9)};
 const qf=v=>v>=1e6?nf(v/1e6,2)+' jt':v>=1e3?nf(v/1e3,2)+' rb':nf(v,v>=1?3:5);
 function paintDetail(){if(!isOn('kripto'))return;const t=S.tick.get(S.sym);if(!t)return;const ch=chg(t),p=$('#d-p'),old=p.__t,nv=px(t.c);
@@ -121,8 +125,11 @@ $('#ivs').onclick=e=>{const b=e.target.closest('[data-iv]');if(!b)return;wsSend(
 /* ---------- kontrol tabel ---------- */
 $('#q').oninput=e=>{S.q=e.target.value.trim().toUpperCase();reorder();fillCap()};
 $('#favb').onclick=e=>{S.favOnly=!S.favOnly;e.target.classList.toggle('on',S.favOnly);reorder()};
-function setCur(){$('#curb').textContent=S.cur==='IDR'?'IDR':'USD';$('#curb').classList.toggle('on',S.cur==='IDR')}
-$('#curb').onclick=()=>{if(S.cur==='USD'&&!S.idr)return;S.cur=S.cur==='USD'?'IDR':'USD';save();setCur();reorder();fillCap();movers();paintOn()};
+/* review B12: label mengikuti mata uang yang benar-benar dipakai; IDR menunggu kurs ditandai, klik saat kurs belum ada diberi pesan */
+function setCur(){const b=$('#curb'),wait=S.cur==='IDR'&&!S.idr;b.textContent=S.cur==='IDR'?(wait?'IDR…':'IDR'):'USD';b.classList.toggle('on',S.cur==='IDR'&&!wait);
+ b.title=wait?'Menunggu kurs USD/IDR; sementara harga ditampilkan dalam USD':'Ganti mata uang tampilan'}
+function curRepaint(){setCur();reorder();fillCap();movers();paintOn();tickUI();$$('.dh .p').forEach(e=>e.__t=null);paintDetail();renderIdx&&0}
+$('#curb').onclick=()=>{if(S.cur==='USD'&&!S.idr){toast('Kurs USD/IDR belum termuat. Coba lagi sebentar.');return}S.cur=S.cur==='USD'?'IDR':'USD';save();curRepaint()};
 setCur();
 $$('[data-view]').forEach(b=>b.onclick=()=>{$$('[data-view]').forEach(x=>x.classList.toggle('on',x===b));
  $('#v-live').style.display=b.dataset.view==='live'?'':'none';$('#v-cap').style.display=b.dataset.view==='cap'?'':'none';if(b.dataset.view==='cap'&&!CAP)loadCap()});

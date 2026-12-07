@@ -38,7 +38,7 @@ async function B(path){if(Date.now()<bPause)throw new Error('jeda batas perminta
   catch(e){err=e;if(e.status===429||e.status===418){bPause=Date.now()+60000;break}if(e.status===400)break}}throw err}
 const WSH=['wss://data-stream.binance.vision','wss://stream.binance.com:9443','wss://stream.binance.com:443'];
 let subs=[],wid=1;
-const MW=Conn({url:i=>WSH[i%WSH.length]+'/stream?streams=!miniTicker@arr',stale:10000,onState:setConn,
+const MW=Conn({url:i=>WSH[i%WSH.length]+'/stream?streams=!miniTicker@arr',stale:10000,onState:s=>{setConn(s);if(s==='bad'||s==='off')freshFail('ws',new Error(s==='off'?'perangkat offline':'koneksi terputus'))},
  onOpen:re=>{wsSend('SUBSCRIBE',subs);if(re)resyncDetail()},
  onMsg:d=>{FR.ws?FR.ws.t=Date.now():fresh('ws');let m;try{m=JSON.parse(d)}catch(x){return}if(m.stream)route(m.stream,m.data)}});
 function wsSend(m,p){if(p.length)MW.send({method:m,params:p,id:wid++})}

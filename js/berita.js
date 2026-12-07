@@ -48,7 +48,7 @@ const NPX=[
  ['rss2json',u=>'https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(u),8000],
  ['allorigins',u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),8000]
 ];
-const NW={items:new Map(),st:{},last:{},fpx:{},cat:'all',q:'',src:'',loaded:new Set(),busy:0,queue:[],inq:new Set(),br:{},bo:{},live:false,cacheAt:0,gd:0,srcSig:''};
+const NW={items:new Map(),st:{},last:{},fpx:{},cat:'all',q:'',src:'',loaded:new Set(),busy:0,queue:[],inq:new Set(),br:{},bo:{},live:false,cacheAt:0,gd:{},srcSig:'',roundOk:0};
 {const f=V.json('nt-fpx2',{});if(f&&typeof f==='object')for(const k in f){const v=V.oneOf(f[k],NPX.map(x=>x[0]));if(v&&/^[\w-]{1,12}$/.test(k))NW.fpx[k]=v}
  NW.cat=V.oneOf(localStorage.getItem('nt-ncat'),NCATS.map(c=>c[0]))||'all'}
 
@@ -78,7 +78,7 @@ async function getFeed(f){const names=NPX.map(x=>x[0]).filter(n=>n!=='langsung'|
   const [,mk,ms]=NPX.find(x=>x[0]===name);if(name!=='langsung'){const w=pacePx();if(w)await w}
   try{let r;try{r=await fetch(mk(f[3]),{signal:tmo(ms),cache:'no-store'})}catch(e){e.net=true;throw e}
    if(!r.ok){const e=new Error('HTTP '+r.status);e.net=r.status>=500||r.status===429;throw e}
-   let list;if(name==='rss2json'){const j=await r.json();if(j.status!=='ok'||!Array.isArray(j.items))throw new Error('rss2json: '+String(j.message||'gagal').slice(0,60));list=j.items.map(x=>({title:plain(x.title),link:x.link,date:x.pubDate,desc:plain(x.description),via:''}))}
+   let list;if(name==='rss2json'){const j=await r.json();if(j.status!=='ok'||!Array.isArray(j.items)){const e=new Error('rss2json: '+String(j.message||'gagal').slice(0,60));e.net=/limit|too many|quota/i.test(j.message||'');throw e}list=j.items.map(x=>({title:plain(x.title),link:x.link,date:x.pubDate,desc:plain(x.description),via:''}))}
    else list=parseFeed(await r.text());
    if(!list.length)throw new Error('kosong');brOk(name);
    if(NW.fpx[f[0]]!==name){NW.fpx[f[0]]=name;try{localStorage.setItem('nt-fpx2',JSON.stringify(NW.fpx))}catch(e){}}return{list,via:name}}
@@ -103,7 +103,7 @@ function queueFeeds(ids,force){const nowT=Date.now();for(const id of ids){const 
   if(!force){if(nowT-(NW.last[id]||0)<(DIRECT.has(id)?90e3:10*60e3))continue;const bo=NW.bo[id];if(bo&&bo.next>nowT)continue}
   NW.inq.add(id);NW.queue.push(f)}pump()}
 function pump(){while(NW.busy<4&&NW.queue.length){const f=NW.queue.shift();NW.busy++;
- setTimeout(async()=>{try{const r=await getFeed(f);addItems(f,r.list);NW.live=true;fresh('news');delete NW.bo[f[0]];NW.st[f[0]]={ok:true,n:r.list.length,via:r.via,t:Date.now()}}
+ setTimeout(async()=>{try{const r=await getFeed(f);addItems(f,r.list);NW.live=true;NW.roundOk++;fresh('news');delete NW.bo[f[0]];NW.st[f[0]]={ok:true,n:r.list.length,via:r.via,t:Date.now()}}
   catch(e){const bo=NW.bo[f[0]]||(NW.bo[f[0]]={n:0});bo.n++;bo.next=Date.now()+BOFF[Math.min(bo.n,BOFF.length)-1]*60e3;
    NW.st[f[0]]=Object.assign({},NW.st[f[0]],{ok:false,err:String(e&&e.message||e).slice(0,100),ft:Date.now(),next:bo.next})}
   NW.last[f[0]]=Date.now();NW.inq.delete(f[0]);NW.busy--;schedNews();pump();if(!NW.busy&&!NW.queue.length)roundDone()},NW.busy*220)}}
@@ -118,8 +118,12 @@ loadNewsCache();
 /* cadangan terakhir: GDELT DOC 2.0 (CORS *, tanpa kunci; batas 1 permintaan/5 dtk) bila satu putaran tidak menghasilkan berita sama sekali */
 const GQ={all:'(ekonomi OR saham OR rupiah OR bitcoin OR stocks OR markets)',id:'(ekonomi OR saham OR rupiah OR IHSG) sourcecountry:indonesia',glb:'(stocks OR markets OR "wall street") sourcelang:english',
  fx:'(forex OR dollar OR gold OR oil OR inflation) sourcelang:english',kr:'(bitcoin OR crypto OR ethereum)',dunia:'(world OR international) sourcelang:english'};
-function roundDone(){saveNewsCache();if(NW.live||Date.now()-NW.gd<15*60e3)return;if([...NW.items.values()].some(x=>!x.cached))return;gdelt(NW.cat)}
-async function gdelt(cat){NW.gd=Date.now();try{const d=await J('https://api.gdeltproject.org/api/v2/doc/doc?query='+encodeURIComponent(GQ[cat]||GQ.all)+'&mode=artlist&maxrecords=50&sort=datedesc&timespan=1d&format=json',25000);
+/* review B3: GDELT dipakai bila kategori yang sedang dilihat tidak punya berita segar (bukan hanya bila seluruh sesi kosong);
+   putaran tanpa satu pun feed berhasil menandai label berita merah */
+function roundDone(){saveNewsCache();if(!NW.roundOk)freshFail('news',new Error('semua feed pada putaran terakhir gagal'));NW.roundOk=0;
+ const cat=NW.cat,has=[...NW.items.values()].some(x=>!x.cached&&(cat==='all'||x.cats.includes(cat)));
+ if(has||Date.now()-(NW.gd[cat]||0)<15*60e3)return;gdelt(cat)}
+async function gdelt(cat){NW.gd[cat]=Date.now();try{const d=await J('https://api.gdeltproject.org/api/v2/doc/doc?query='+encodeURIComponent(GQ[cat]||GQ.all)+'&mode=artlist&maxrecords=50&sort=datedesc&timespan=1d&format=json',25000);
   const c=cat==='all'?'glb':cat;let n=0;for(const a of V.arr(d&&d.articles)){const title=V.str(a&&a.title,400),link=okUrl(V.str(a.url,1000)||'');if(!title||!link)continue;
    const m=/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/.exec(a.seendate||'');const t=m?Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]):Date.now();
    const key=title.toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,90);if(!key||NW.items.has(key))continue;

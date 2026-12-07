@@ -2,7 +2,7 @@
 /* =====================================================================
    PERINGATAN (alerts)
    ===================================================================== */
-const AL={list:[],log:[],prev:new Map(),last:new Map(),cache:new Map(),busy:new Set()};
+const AL={list:[],log:[],prev:new Map(),last:new Map(),cache:new Map(),busy:new Set(),want:new Set(),fetching:false};
 /* Tahap 9: peringatan & riwayat divalidasi saat dimuat; riwayat menyimpan kondisi terstruktur, bukan HTML */
 const LKK=['price','chg','rsi','sma','ema','bbu','bbl','macdh','vol'],RKK=['num','price','sma','ema','bbu','bbl'],OPK=['xu','xd','gt','lt'];
 function vCond(c){if(!c||typeof c!=='object')return null;const l=V.oneOf(c.l,LKK),op=V.oneOf(c.op,OPK),r=V.oneOf(c.r,RKK);if(!l||!op||!r)return null;
@@ -28,7 +28,7 @@ function condRow(c){c=c||{l:'price',ln:14,op:'xu',r:'num',rv:'',rn:50};
   '<select data-f="r">'+RK.map(x=>'<option value="'+x[0]+'"'+(c.r===x[0]?' selected':'')+'>'+x[1]+'</option>').join('')+'</select><input data-f="rv" type="number" step="any" placeholder="nilai" value="'+(c.rv??'')+'"><input data-f="rn" type="number" min="1" value="'+(c.rn||50)+'" title="Periode">'+
   '<button class="btn" data-rm type="button">×</button></div>'}
 function fixCond(row){const g=f=>row.querySelector('[data-f="'+f+'"]');g('ln').style.display=needN(g('l').value)?'':'none';g('rv').style.display=g('r').value==='num'?'':'none';g('rn').style.display=needN(g('r').value)?'':'none'}
-function prefillAlert(sym,price){if(!done.has('peringatan')){done.add('peringatan');INIT.peringatan()}$('#al-sym').value=sym.replace(/USDT$/,'');$('#al-scope').value='sym';$('#al-conds').innerHTML=condRow({l:'price',op:'xu',r:'num',rv:+(+price).toPrecision(6)});$$('#al-conds .cond').forEach(fixCond);$('#al-name').value='';setTimeout(()=>$('#al-conds input[data-f="rv"]').focus(),100)}
+function prefillAlert(sym,price){if(!done.has('peringatan')){done.add('peringatan');INIT.peringatan()}$('#al-sym').value=sym.replace(/USDT$/,'');$('#al-scope').value='sym';$('#al-scope').onchange({target:$('#al-scope')});/* review B4: tampilkan kotak Koin */$('#al-conds').innerHTML=condRow({l:'price',op:'xu',r:'num',rv:+(+price).toPrecision(6)});$$('#al-conds .cond').forEach(fixCond);$('#al-name').value='';setTimeout(()=>$('#al-conds input[data-f="rv"]').focus(),100)}
 function descCond(c){const L=LK.find(x=>x[0]===c.l)[1]+(needN(c.l)?'('+c.ln+')':''),O=OPS.find(x=>x[0]===c.op)[1],R=c.r==='num'?nf(c.rv,Math.abs(c.rv)<1?6:2):RK.find(x=>x[0]===c.r)[1]+(needN(c.r)?'('+c.rn+')':'');return L+' '+O+' '+R}
 function descAl(a){return a.conds.map(descCond).join(' <b class="wr">DAN</b> ')}
 function scopeSyms(a){if(a.scope==='fav')return [...S.fav].slice(0,60);if(a.scope==='top')return topN(a.top||50).map(t=>t.s);return [a.sym]}
@@ -44,15 +44,19 @@ function valOf(kind,n,sym,cl,rv){const t=S.tick.get(sym);const price=t?t.c:cl?cl
  if(kind==='rsi')return last(rsi(x,n));if(kind==='sma')return last(sma(x,n));if(kind==='ema')return last(ema(x,n));
  if(kind==='bbu'||kind==='bbl'){const m=last(sma(x,n)),sd=last(stdev(x,n));return kind==='bbu'?m+2*sd:m-2*sd}
  if(kind==='macdh'){const m=sub(ema(x,12),ema(x,26)),s=ema(m,9);return last(m)-last(s)}return NaN}
-let alRun=false;
-async function evalAlerts(){if(alRun)return;alRun=true;const fired=[];try{
+/* review B2: evaluasi tidak lagi menunggu jaringan. Data close teknikal diambil dari cache (maks. 30 dtk);
+   yang perlu diperbarui diambil di latar (4 paralel), jadi peringatan harga tidak pernah tertahan fetch serial */
+function closesNow(sym,tf){const k=sym+'|'+tf,c=AL.cache.get(k);if(!c||now()-c.t>=30000)AL.want.add(k);return c?c.d:null}
+async function refreshCloses(){if(AL.fetching||!AL.want.size)return;AL.fetching=true;const ks=[...AL.want];AL.want.clear();
+ try{await poolRun(ks,4,async k=>{const i=k.lastIndexOf('|');await closesFor(k.slice(0,i),k.slice(i+1))},()=>{})}finally{AL.fetching=false}}
+function evalAlerts(){const fired=[];try{
  for(const a of AL.list){if(!a.on)continue;const tech=a.conds.some(c=>isTech(c.l)||isTech(c.r));
-  for(const sym of scopeSyms(a)){if(!a.on)break;if(!S.tick.has(sym)&&!tech)continue;const cl=tech?await closesFor(sym,a.tf):null;if(tech&&!cl)continue;let all=true;
+  for(const sym of scopeSyms(a)){if(!a.on)break;if(!S.tick.has(sym)&&!tech)continue;const cl=tech?closesNow(sym,a.tf):null;if(tech&&!cl)continue;let all=true;
    a.conds.forEach((c,i)=>{const L=valOf(c.l,c.ln,sym,cl),R=c.r==='num'?+c.rv:valOf(c.r,c.rn,sym,cl);const key=a.id+'|'+sym+'|'+i,d=L-R,pv=AL.prev.get(key);
     if(!isFinite(d)){all=false;return}AL.prev.set(key,d);let ok;
     if(c.op==='gt')ok=d>0;else if(c.op==='lt')ok=d<0;else if(pv==null)ok=false;else ok=c.op==='xu'?pv<=0&&d>0:pv>=0&&d<0;if(!ok)all=false});
    if(all){const lk=a.id+'|'+sym;if(a.mode!=='once'&&now()-(AL.last.get(lk)||0)<(a.cool||300)*1000)continue;AL.last.set(lk,now());fireAlert(a,sym,fired)}}}
- if(fired.length)notifyFired(fired)}finally{alRun=false}}
+ if(fired.length)notifyFired(fired)}finally{refreshCloses()}}
 function notifyFired(f){saveAL();renderAlerts();P.panes.forEach(alertLines);beep();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
  const one=f.length===1,x=f[0],plain=one?x.desc.replace(/<[^>]+>/g,''):'';
  if(one)toast('🔔 <b>'+esc(x.sym.replace(/USDT$/,''))+'</b> '+(x.a.name?esc(x.a.name)+' — ':'')+x.desc+' · '+esc(pxu(x.price)),'al',true);

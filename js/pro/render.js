@@ -68,7 +68,7 @@ function drawVP(p){if(p.dead||!p.chart)return;const cv=p.vpc,box=p.box,dpr=windo
 /* ---------- tata letak ---------- */
 function layoutGrid(){const g=$('#p-grid'),n=P.panes.length,cols=n===1?1:n===2?2:n===3?3:n===4?2:n<=6?3:n<=8?4:n<=9?3:4,rows=Math.ceil(n/cols);
  g.style.setProperty('--cols',cols);g.style.setProperty('--rows',rows);g.replaceChildren(...P.panes.map(p=>p.el));P.panes.forEach((p,i)=>p.el.classList.toggle('act',i===P.active))}
-function setLayout(n){n=clamp(n,1,16);if(isMob()&&n>MOB_PANES){toast('Di layar kecil maksimal '+MOB_PANES+' grafik.');n=MOB_PANES;$('#p-lay').value=String(n)}while(P.panes.length>n)destroyPane(P.panes.pop());
+function setLayout(n){n=clamp(n,1,16);P.extra=[];/* review B6: pilihan tata letak eksplisit membuang grafik tersimpan yang tersembunyi */if(isMob()&&n>MOB_PANES){toast('Di layar kecil maksimal '+MOB_PANES+' grafik.');n=MOB_PANES;$('#p-lay').value=String(n)}while(P.panes.length>n)destroyPane(P.panes.pop());
  while(P.panes.length<n){const i=P.panes.length,p=newPane(defCfg(i));P.panes.push(p);layoutGrid();mkChart(p);loadPane(p)}
  P.layout=n;if(P.active>=n)P.active=n-1;layoutGrid();saveP();syncToolbar()}
 function setActive(i){if(i<0||i===P.active&&P.panes[i].el.classList.contains('act'))return;P.active=i;P.panes.forEach((p,k)=>p.el.classList.toggle('act',k===i));syncToolbar();saveP()}
