@@ -1,0 +1,58 @@
+# Domain yang disetujui (PLAN.md §0.2/§1A). Tambahkan baris baru hanya bila dicatat di PLAN.md beserta alasannya.
+# Pustaka & widget
+unpkg.com
+cdn.jsdelivr.net
+s3.tradingview.com
+www.tradingview.com
+www.tradingview-widget.com
+s.tradingview.com
+www.youtube.com
+# Data pasar (hanya-baca, tanpa kunci)
+data-api.binance.vision
+api.binance.com
+api1.binance.com
+data-stream.binance.vision
+stream.binance.com
+api.coingecko.com
+www.coingecko.com
+api.llama.fi
+stablecoins.llama.fi
+mempool.space
+api.alternative.me
+open.er-api.com
+www.exchangerate-api.com
+api.frankfurter.dev
+indodax.com
+# Proxy RSS publik
+api.codetabs.com
+api.allorigins.win
+corsproxy.io
+api.rss2json.com
+# Umpan RSS media (judul + tautan ke artikel asli)
+news.google.com
+www.cnbcindonesia.com
+www.antaranews.com
+finance.detik.com
+www.cnnindonesia.com
+rss.tempo.co
+investortrust.id
+www.cnbc.com
+feeds.marketwatch.com
+finance.yahoo.com
+www.investing.com
+feeds.bloomberg.com
+www.bloomberg.com
+www.ft.com
+feeds.bbci.co.uk
+seekingalpha.com
+www.forexlive.com
+www.coindesk.com
+cointelegraph.com
+decrypt.co
+www.theblock.co
+www.aljazeera.com
+rss.dw.com
+www.theguardian.com
+feeds.npr.org
+# Dokumen/standar (bukan permintaan jaringan)
+www.w3.org

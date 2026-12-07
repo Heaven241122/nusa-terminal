@@ -141,6 +141,7 @@
    <button class="btn" id="p-rep">⏮ REPLAY</button>
    <button class="btn" id="p-alert">🔔 PERINGATAN</button>
    <button class="btn" id="p-csv">⇩ EKSPOR CSV</button>
+   <small class="disc" style="margin-left:auto">hanya informasi, bukan saran investasi</small>
   </div>
   <div class="ptb" id="p-repbar" style="display:none;border-top:1px solid var(--ln)">
    <b class="wr">REPLAY</b><button class="btn" id="r-back">◀ MUNDUR</button><button class="btn" id="r-play">▶ PUTAR</button><button class="btn" id="r-step">MAJU ▶</button>
@@ -158,14 +159,14 @@
   <li><b>Orderflow</b>: tambahkan indikator "Delta volume", "CVD", atau "Rasio beli agresif". Semuanya dihitung dari volume beli agresif (taker) Binance.</li>
   <li><b>Riwayat</b>: geser grafik ke kiri untuk memuat bar lama otomatis, hingga 50.000 bar (khusus interval waktu).</li>
   <li><b>Replay</b>: tekan REPLAY, klik titik mulai di grafik, lalu PUTAR. Tombol panah kiri/kanan dan spasi juga bisa dipakai.</li>
-  <li><b>Pola otomatis</b>: E = engulfing (panah hijau naik, merah turun), H = hammer, SS = shooting star, bulatan kuning = doji.</li>
+  <li><b>Pola otomatis</b>: E = engulfing (panah hijau naik, merah turun), H = hammer, SS = shooting star, bulatan kuning = doji. Ini deteksi bentuk candle secara teknis, <b>bukan sinyal beli/jual</b>.</li>
   <li><b>Profil volume</b> dihitung dari bar yang sedang terlihat: hijau = beli, merah = jual, garis kuning = POC, warna terang = value area 70%.</li>
   <li>Data PRO CHART khusus kripto (Binance). Untuk saham BEI dan dunia, data mentah gratis tidak tersedia, jadi gunakan tab SAHAM yang memakai widget TradingView.</li>
  </ul></div></details>
 </section>
 
 <section id="penyaring">
- <div class="pn"><h2><span>PENYARING KRIPTO <small id="sc-n"></small></span><span class="tools">
+ <div class="pn"><h2><span>PENYARING KRIPTO <small id="sc-n"></small> <small class="disc">hanya informasi, bukan saran investasi</small></span><span class="tools">
   <select id="sc-uni"><option value="50">Top 50 volume</option><option value="100" selected>Top 100 volume</option><option value="200">Top 200 volume</option><option value="all">Semua pasangan USDT</option></select>
   <select id="sc-tf" title="Timeframe kolom teknikal"><option value="15m">Teknikal 15 mnt</option><option value="1h" selected>Teknikal 1 jam</option><option value="4h">Teknikal 4 jam</option><option value="1d">Teknikal 1 hari</option></select>
   <button class="btn" id="sc-go">↻ HITUNG TEKNIKAL</button><span class="dim" id="sc-prog"></span></span></h2>
@@ -188,7 +189,7 @@
 
 <section id="peringatan">
  <div class="grid kr">
-  <div class="pn"><h2>BUAT PERINGATAN <small>tanpa batas jumlah · tidak kedaluwarsa</small></h2>
+  <div class="pn"><h2>BUAT PERINGATAN <small>tanpa batas jumlah · tidak kedaluwarsa · <span class="disc">hanya informasi, bukan saran investasi</span></small></h2>
    <form class="bd fi" id="al-form">
     <label>Nama (opsional)</label><input id="al-name" maxlength="40" placeholder="mis. BTC tembus resistance">
     <label>Berlaku untuk</label><select id="al-scope"><option value="sym">Satu koin</option><option value="fav">Daftar pantau: semua koin favorit ★</option><option value="top">Daftar pantau: top koin menurut volume</option></select>
@@ -230,8 +231,9 @@
 <div class="modal" id="p-modal" style="display:none"><div class="pn mbox"><h2><span>INDIKATOR — GRAFIK AKTIF</span><button class="btn" data-x>TUTUP ✕</button></h2><div class="bd" id="p-mbody"></div></div></div>
 <div id="toasts"></div>
 <footer>
- Sumber data publik gratis: Binance (kripto realtime), CoinGecko, DeFiLlama, mempool.space, alternative.me, open.er-api.com, Frankfurter/ECB (kurs harian), Indodax, widget TradingView (saham, indeks, komoditas — sebagian bursa tertunda ±15 menit), umpan RSS media (CNBC Indonesia, Antara, Detik, CNN Indonesia, Tempo, CNBC, MarketWatch, Bloomberg, Investing.com, CoinDesk, BBC, Al Jazeera, dll.; isi berita milik masing-masing media), dan siaran YouTube.
- Hanya untuk informasi, bukan saran investasi. Waktu ditampilkan dalam WIB.
+ <p><b>Hanya untuk informasi, bukan saran investasi.</b> Halaman ini tidak menyediakan transaksi jual/beli, tidak terhubung ke akun bursa mana pun, dan tidak merekomendasikan aset atau platform tertentu. Keputusan dan risiko investasi sepenuhnya milik Anda. Waktu ditampilkan dalam WIB.</p>
+ <p>Sumber data publik gratis (tanpa akun/kunci API): Binance market data <span class="dim">(data-api.binance.vision; kripto realtime, hanya sebagai sumber harga)</span>, <a href="https://www.coingecko.com" target="_blank" rel="noopener noreferrer">data oleh CoinGecko</a>, DeFiLlama, mempool.space, alternative.me (Fear &amp; Greed), <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">Rates by Exchange Rate API</a> (open.er-api.com), Frankfurter/ECB (kurs harian), Indodax, widget TradingView (saham, indeks, komoditas — sebagian bursa tertunda ±15 menit), umpan RSS media (CNBC Indonesia, Antara, Detik, CNN Indonesia, Tempo, CNBC, MarketWatch, Bloomberg, Investing.com, CoinDesk, BBC, Al Jazeera, dll.; judul dan isi berita milik masing-masing media, selalu ditautkan ke artikel aslinya), dan siaran YouTube resmi.</p>
+ <p><b>Privasi:</b> tidak ada akun, pelacak, analytics, atau cookie dari halaman ini. Favorit, peringatan, dan pengaturan hanya tersimpan di browser Anda (localStorage) dan tidak dikirim ke mana pun. Umpan berita diambil lewat proxy publik pihak ketiga (codetabs, allorigins, corsproxy, rss2json); penyedia proxy dapat melihat alamat umpan berita yang diminta, tetapi tidak menerima data pribadi Anda. Widget TradingView dan YouTube dimuat dari server mereka dan tunduk pada kebijakan masing-masing.</p>
 </footer>
 
 <script src="js/core.js"></script>
