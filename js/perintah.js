@@ -21,7 +21,11 @@ async function boot(){show();subs=streams();wsConnect();
  every('mempool',60e3,loadNet,{delay:0,when:on('onchain')});
  every('defi',10*60e3,loadDefi,{delay:0,when:on('onchain')});
  every('fng',60*60e3,loadFng,{delay:0,when:on('ringkasan','onchain')});
- every('indodax',30e3,loadIdx,{delay:0,when:on('kripto')});
+ /* Indodax: WebSocket saat KRIPTO/RINGKASAN terbuka (dilepas saat tidak dipakai); REST lama bila WS gagal */
+ every('indodax',5000,()=>{if(IDXD.rest&&Date.now()-IDXD.restAt>5*60e3){IDXD.rest=false;IDXD.fails=0;IW.ensure();return}/* coba WebSocket lagi tiap 5 mnt */
+  if(IDXD.rest){if(Date.now()-IDXD.t>30e3)loadIdx();return}IW.want()},{delay:0,when:on('kripto','ringkasan')});
+ every('indodax-lepas',10000,()=>{if(document.hidden||!(isOn('kripto')||isOn('ringkasan')))IW.suspend()},{hidden:'run'});
+ every('logam',60e3,loadMetals,{delay:0});
  every('kapitalisasi',2*60e3,loadCap,{when:()=>isOn('kripto')&&!!CAP&&$('#v-cap').style.display!=='none'});
  every('trending',15*60e3,loadTrend,{delay:0,when:on('onchain')});
  /* tersembunyi > 5 menit: lepas stream detail koin & PRO (miniTicker tetap untuk peringatan); pulihkan saat kembali */

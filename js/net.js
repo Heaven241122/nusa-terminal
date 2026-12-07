@@ -21,6 +21,8 @@ function Conn(o){/* o: {url(i)->string|null, onMsg(data), onOpen(), onState(s), 
  function flush(){c.qT=0;const me=c.ws;if(!c.q.length||!me||me.readyState!==1)return;me.send(c.q.shift());if(c.q.length)c.qT=setTimeout(flush,250)}
  c.send=obj=>{if(!c.ws||c.ws.readyState!==1)return false;c.q.push(JSON.stringify(obj));if(!c.qT)c.qT=setTimeout(flush,c.q.length>1?250:0);return true};
  c.connect=connect;
+ /* want(): pastikan aktif tanpa melewati jeda backoff yang sedang berjalan */
+ c.want=()=>{if(c.paused||(!c.ws&&!c.t)){c.paused=false;c.retry=0;connect()}};
  c.ensure=()=>{c.paused=false;if(!c.ws||c.ws.readyState>1){c.retry=0;connect()}};
  /* jeda tanpa sambung ulang (dipakai saat tab tersembunyi lama) */
  c.suspend=()=>{c.paused=true;clearTimeout(c.t);const me=c.ws;c.ws=null;c.q=[];if(me)try{me.close()}catch(e){}set('wait')};

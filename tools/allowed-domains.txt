@@ -23,6 +23,8 @@ open.er-api.com
 www.exchangerate-api.com
 api.frankfurter.dev
 indodax.com
+ws3.indodax.com
+api.gold-api.com
 # Proxy RSS publik & cadangan berita
 api.gdeltproject.org
 api.allorigins.win

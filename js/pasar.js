@@ -29,11 +29,36 @@ function paintOn(){paintCards();if(!$('#onchain').classList.contains('on'))retur
  if(DX)$('#dex').innerHTML='<table><thead><tr><th>DEX <span class="ac">total '+big(DX.t)+'</span></th><th>VOLUME 24J</th><th>1H</th></tr></thead><tbody>'+DX.l.map(x=>'<tr style="cursor:default"><td><b>'+esc(x.displayName||x.name)+'</b></td><td>'+big(x.total24h)+'</td><td class="'+cls(x.change_1d||0)+'">'+pct(x.change_1d)+'</td></tr>').join('')+'</tbody></table>';
  if(TR)$('#trend').innerHTML='<table><thead><tr><th>KOIN</th><th>PERINGKAT</th><th>24J</th></tr></thead><tbody>'+TR.map(c=>{const i=c.item,d=i.data&&i.data.price_change_percentage_24h?i.data.price_change_percentage_24h.usd:null;return '<tr style="cursor:default"><td><b>'+esc(i.symbol)+'</b> <span class="dim">'+esc(i.name)+'</span></td><td>'+(V.num(i.market_cap_rank,0)||'—')+'</td><td class="'+cls(d||0)+'">'+pct(d)+'</td></tr>'}).join('')+'</tbody></table>'}
 
-/* ---------- Indodax (Rupiah) ---------- */
-async function loadIdx(){try{const d=(await J('https://indodax.com/api/summaries')).tickers;
- const a=Object.entries(d).filter(([k])=>k.endsWith('_idr')).map(([k,v])=>({k:k.replace('_idr','').toUpperCase(),p:+v.last,h:+v.high,l:+v.low,v:+v.vol_idr})).sort((x,y)=>y.v-x.v).slice(0,40);
- const r=v=>'Rp'+nf(v,v>=100?0:v>=1?2:6);
- $('#tbidx').innerHTML=a.map(x=>'<tr style="cursor:default"><td><b>'+esc(x.k)+'</b><span class="dim">/IDR</span></td><td>'+r(x.p)+'</td><td class="hm">'+r(x.h)+'</td><td class="hm">'+r(x.l)+'</td><td>'+bigv(x.v,'Rp')+'</td></tr>').join('');fresh('idx');$('#idx-pn').style.display=''}catch(e){freshFail('idx',e)}}
+/* ---------- Indodax (Rupiah): WebSocket realtime (Tahap 13b), cadangan REST lama ---------- */
+const IDX_TOKEN='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE5NDY2MTg0MTV9.UR1lBM6Eqh0yWz-PVirw1uPCxe60FdchR8eNVdsskeo';/* token-publik-resmi: token statis untuk data pasar publik dari dokumentasi resmi Indodax (github.com/btcid/indodax-official-api-docs), bukan kredensial akun */
+const IDXD={rows:new Map(),fails:0,got:false,rest:false,t:0,rT:0,restAt:0};
+const IW=Conn({url:()=>'wss://ws3.indodax.com/ws/',stale:60000,
+ onOpen:()=>{IDXD.got=false;IW.send({params:{token:IDX_TOKEN},id:1});IW.send({method:1,params:{channel:'market:summary-24h'},id:2})},
+ onState:s=>{if(s==='bad'&&!IDXD.got&&++IDXD.fails>=3&&!IDXD.rest){IDXD.rest=true;IDXD.restAt=Date.now();IW.suspend();loadIdx()}},/* WS gagal 3× → REST lama */
+ onMsg:d=>{let m;try{m=JSON.parse(d)}catch(e){return}const r=m&&m.result;if(!r||r.channel!=='market:summary-24h')return;
+  for(const x of V.arr(r.data&&r.data.data)){if(!Array.isArray(x))continue;const pair=V.str(x[0],20,/^[a-z0-9]+idr$/),p=V.num(x[2],0);if(!pair||p==null)continue;
+   IDXD.rows.set(pair,{k:pair.slice(0,-3).toUpperCase(),p,l:V.num(x[3],0)||p,h:V.num(x[4],0)||p,o:V.num(x[5],0)||p,v:V.num(x[6],0)||0,t:Date.now()})}
+  IDXD.got=true;IDXD.fails=0;fresh('idx');schedIdx()}});
+function schedIdx(){if(IDXD.rT)return;IDXD.rT=setTimeout(()=>{IDXD.rT=0;renderIdx();paintCards()},1000)}
+const idxRp=v=>'Rp'+nf(v,v>=100?0:v>=1?2:6);
+function renderIdx(){if(!isOn('kripto')||!IDXD.rows.size)return;const a=[...IDXD.rows.values()].sort((x,y)=>y.v-x.v).slice(0,40);
+ $('#tbidx').innerHTML=a.map(x=>{const ch=x.o?(x.p-x.o)/x.o*100:0;return '<tr style="cursor:default"><td><b>'+esc(x.k)+'</b><span class="dim">/IDR</span></td><td>'+idxRp(x.p)+' <span class="'+cls(ch)+'">'+pct(ch)+'</span></td><td class="hm">'+idxRp(x.h)+'</td><td class="hm">'+idxRp(x.l)+'</td><td>'+bigv(x.v,'Rp')+'</td></tr>'}).join('');
+ $('#idx-note').textContent=IDXD.rows.size<10?'Data realtime terisi bertahap ('+IDXD.rows.size+' pasangan sejauh ini).':'';$('#idx-pn').style.display=''}
+/* USDT/IDR Indodax (indikatif, ada premi/diskon kripto terhadap kurs antarbank) */
+function usdtIdr(){const x=IDXD.rows.get('usdtidr');return x&&Date.now()-x.t<5*60e3?x.p:null}
+/* REST lama (tidak mengirim header CORS di browser; dipakai hanya bila WebSocket gagal) */
+async function loadIdx(){IDXD.t=Date.now();try{const d=(await J('https://indodax.com/api/summaries')).tickers;
+ for(const [k,v] of Object.entries(d)){if(!k.endsWith('_idr'))continue;const p=V.num(v.last,0);if(p==null)continue;const pair=k.replace('_','');
+  IDXD.rows.set(pair,{k:k.replace('_idr','').toUpperCase(),p,h:V.num(v.high,0)||p,l:V.num(v.low,0)||p,o:p,v:V.num(v.vol_idr,0)||0,t:Date.now()})}
+ fresh('idx');renderIdx()}catch(e){freshFail('idx',e);IDXD.t=Date.now()+270e3;/* keduanya gagal: coba lagi 5 mnt */if(!IDXD.rows.size){$('#idx-pn').style.display='';$('#idx-note').textContent='Data Indodax sedang tidak terjangkau (WebSocket dan REST). Mencoba lagi otomatis.'}}}
+
+/* ---------- logam mulia: Gold-API (Tahap 13a), cadangan PAXG Binance ---------- */
+const MET={},METS=[['XAG','PERAK / TROY OZ'],['XPT','PLATINUM / TROY OZ'],['XPD','PALADIUM / TROY OZ'],['HG','TEMBAGA / POUND']];
+async function loadMetals(){const syms=['XAU'].concat(isOn('komoditas')?METS.map(m=>m[0]):[]);let err=null;
+ for(const s of syms){try{const d=await J('https://api.gold-api.com/price/'+s,10000);const p=V.num(d&&d.price,0);if(!p)throw new Error('harga tidak valid');MET[s]={p,t:Date.now()}}catch(e){err=e}}
+ if(MET.XAU&&Date.now()-MET.XAU.t<5*60e3)fresh('gold');if(err)freshFail('gold',err);paintCards()}
+/* harga emas: XAU Gold-API bila < 5 mnt, selain itu PAXGUSDT Binance (sumber lama) */
+function goldNow(){const x=MET.XAU,g=S.tick.get('PAXGUSDT');if(x&&Date.now()-x.t<5*60e3)return{p:x.p,src:'XAU spot · Gold-API',ch:g?chg(g):null};if(g)return{p:g.c,src:'PAXG · Binance',ch:chg(g)};return null}
 
 /* ---------- valas ---------- */
 const CN={IDR:'Rupiah Indonesia',USD:'Dolar AS',EUR:'Euro',JPY:'Yen Jepang',GBP:'Pound Inggris',SGD:'Dolar Singapura',MYR:'Ringgit Malaysia',AUD:'Dolar Australia',CNY:'Yuan Tiongkok',HKD:'Dolar Hong Kong',KRW:'Won Korea',SAR:'Riyal Saudi',AED:'Dirham UEA',THB:'Baht Thailand',TWD:'Dolar Taiwan',CHF:'Franc Swiss',CAD:'Dolar Kanada',NZD:'Dolar Selandia Baru',INR:'Rupee India',PHP:'Peso Filipina',VND:'Dong Vietnam',BND:'Dolar Brunei',TRY:'Lira Turki',RUB:'Rubel Rusia',QAR:'Riyal Qatar',KWD:'Dinar Kuwait',EGP:'Pound Mesir',BRL:'Real Brasil',MXN:'Peso Meksiko',ZAR:'Rand Afrika Selatan',SEK:'Krona Swedia',NOK:'Krone Norwegia',DKK:'Krone Denmark',PLN:'Zloty Polandia'};

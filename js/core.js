@@ -56,8 +56,8 @@ document.addEventListener('visibilitychange',hiddenSince);
 /* ---------- kesegaran data per sumber (Tahap 11) ----------
    fresh(k) saat berhasil, freshFail(k, err) saat gagal. Label [data-age=k] diperbarui tiap detik (hanya yang terlihat):
    abu-abu normal, kuning > 2× interval, merah > 5× interval atau percobaan terakhir gagal. */
-const FR={},FR_EXP={ws:5e3,fx:30*60e3,global:3*60e3,fng:60*60e3,chains:10*60e3,stables:10*60e3,dex:10*60e3,net:60e3,trend:15*60e3,cap:2*60e3,idx:30e3,news:10*60e3};
-const FR_NAME={ws:'Binance realtime (WebSocket)',fx:'Kurs acuan (open.er-api)',global:'CoinGecko global',fng:'Fear & Greed (alternative.me)',chains:'DeFiLlama TVL',stables:'DeFiLlama stablecoin',dex:'DeFiLlama DEX',net:'mempool.space',trend:'CoinGecko trending',cap:'CoinGecko kapitalisasi',idx:'Indodax',news:'Berita'};
+const FR={},FR_EXP={ws:5e3,fx:30*60e3,global:3*60e3,fng:60*60e3,chains:10*60e3,stables:10*60e3,dex:10*60e3,net:60e3,trend:15*60e3,cap:2*60e3,idx:30e3,news:10*60e3,gold:60e3};
+const FR_NAME={ws:'Binance realtime (WebSocket)',fx:'Kurs acuan (open.er-api)',global:'CoinGecko global',fng:'Fear & Greed (alternative.me)',chains:'DeFiLlama TVL',stables:'DeFiLlama stablecoin',dex:'DeFiLlama DEX',net:'mempool.space',trend:'CoinGecko trending',cap:'CoinGecko kapitalisasi',idx:'Indodax',news:'Berita',gold:'Logam mulia (Gold-API)'};
 function fresh(k){const f=FR[k]||(FR[k]={});f.t=Date.now();f.err=null}
 function freshFail(k,e){const f=FR[k]||(FR[k]={});f.err=String(e&&e.message||e||'gagal').slice(0,120);f.ft=Date.now()}
 const ago2=ms=>ms<60e3?Math.max(0,Math.round(ms/1e3))+' dtk lalu':ms<3600e3?Math.round(ms/60e3)+' mnt lalu':Math.round(ms/3600e3)+' jam lalu';

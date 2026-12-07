@@ -28,6 +28,7 @@ let tapeBuilt=false;const TAPE=['BTC','ETH','BNB','SOL','XRP','DOGE','ADA','PAXG
 function paintTape(){const el=$('#tape');if(!S.tick.size)return;
  if(!tapeBuilt){let h='';for(let k=0;k<2;k++){for(const b of TAPE)h+='<i data-t="'+b+'"><b>'+(b==='PAXG'?'EMAS/oz':b)+'</b><span></span> <em style="font-style:normal"></em></i>';h+='<i data-t="IDR"><b>USD/IDR</b><span></span></i>'}el.innerHTML=h;tapeBuilt=true}
  for(const i of el.children){const k=i.dataset.t;if(k==='IDR'){setText(i.children[1],S.idr?'Rp'+nf(S.idr,0):'—');continue}
+  if(k==='PAXG'){const gd=goldNow();if(!gd)continue;setText(i.children[1],px(gd.p));setText(i.children[2],gd.ch!=null?pct(gd.ch):'');setCls(i.children[2],gd.ch!=null?cls(gd.ch):'dim');continue}
   const t=S.tick.get(k+'USDT');if(!t)continue;const ch=chg(t);setText(i.children[1],px(t.c));setText(i.children[2],pct(ch));setCls(i.children[2],cls(ch))}}
 
 /* ---------- kartu ringkasan ---------- */
@@ -37,18 +38,19 @@ const cardEls=new Map();
 function setCard(box,key,l,v,s,sc,go){let el=cardEls.get(box.id+'|'+key);
  if(!el){el=document.createElement('div');el.className='card';el.innerHTML='<div class="l"></div><div class="v"></div><div class="s"></div>';box.appendChild(el);cardEls.set(box.id+'|'+key,el)}
  if(el.dataset.go!==go)el.dataset.go=go;const k=el.children;setText(k[0],l);setText(k[1],v);setText(k[2],s);setCls(k[2],'s '+(sc||'dim'));return el}
-function paintCards(){const t=k=>S.tick.get(k+'USDT'),b=t('BTC'),e=t('ETH'),g=t('PAXG'),so=t('SOL');
+function paintCards(){const t=k=>S.tick.get(k+'USDT'),b=t('BTC'),e=t('ETH'),gd=goldNow(),so=t('SOL'),ut=usdtIdr();
  if(isOn('ringkasan')){const c=$('#cards'),f=(k,l,x,go)=>setCard(c,k,l,x?px(x.c):'—',x?pct(chg(x)):'',x&&cls(chg(x)),go);
   f('btc','BITCOIN',b,'BTCUSDT');f('eth','ETHEREUM',e,'ETHUSDT');f('sol','SOLANA',so,'SOLUSDT');
-  setCard(c,'gold','EMAS / TROY OZ',g?px(g.c):'—',g&&S.idr?'≈ Rp'+nf(g.c*S.idr/31.1035,0)+' /gram':'',g&&cls(chg(g)),'#komoditas');
-  setCard(c,'idr','USD / IDR',S.idr?'Rp'+nf(S.idr,0):'—','kurs acuan harian','','#valas');
+  setCard(c,'gold','EMAS / TROY OZ',gd?px(gd.p):'—',gd?(S.idr?'≈ Rp'+nf(gd.p*S.idr/31.1035,0)+'/g · ':'')+gd.src:'',gd&&gd.ch!=null?cls(gd.ch):'dim','#komoditas');
+  setCard(c,'idr','USD / IDR',S.idr?'Rp'+nf(S.idr,0):'—','kurs acuan harian'+(ut?' · USDT/IDR Indodax Rp'+nf(ut,0)+' (indikatif)':''),'','#valas');
   setCard(c,'cap','KAP. PASAR KRIPTO',G?big(G.total_market_cap.usd):'—',G?pct(G.market_cap_change_percentage_24h_usd)+' 24j':'',G&&cls(G.market_cap_change_percentage_24h_usd),'#onchain');
   setCard(c,'dom','DOMINASI BTC',G?nf(G.market_cap_percentage.btc,1)+'%':'—',G?'ETH '+nf(G.market_cap_percentage.eth,1)+'%':'','','#onchain');
   setCard(c,'fng','TAKUT & SERAKAH',FNG?FNG.v:'—',FNG?FNG.t:'','wr','#onchain')}
- if(g&&isOn('komoditas')){const gr=g.c/31.1035,c=$('#gold');
-  setCard(c,'oz','EMAS SPOT / TROY OZ',px(g.c),pct(chg(g))+' 24j',cls(chg(g)),'PAXGUSDT');
+ if(gd&&isOn('komoditas')){const gr=gd.p/31.1035,c=$('#gold');
+  setCard(c,'oz','EMAS SPOT / TROY OZ',px(gd.p),gd.src+(gd.ch!=null?' · PAXG 24j '+pct(gd.ch):''),gd.ch!=null?cls(gd.ch):'dim','PAXGUSDT');
   setCard(c,'g1','EMAS / GRAM',S.idr?'Rp'+nf(gr*S.idr,0):'$'+nf(gr,2),'harga dunia, bukan harga toko/Antam','','PAXGUSDT');
-  setCard(c,'g10','EMAS / 10 GRAM',S.idr?'Rp'+nf(gr*S.idr*10,0):'$'+nf(gr*10,2),'belum termasuk biaya cetak & pajak','','PAXGUSDT')}}
+  setCard(c,'g10','EMAS / 10 GRAM',S.idr?'Rp'+nf(gr*S.idr*10,0):'$'+nf(gr*10,2),'belum termasuk biaya cetak & pajak','','PAXGUSDT');
+  for(const [k,l] of METS){const m=MET[k];if(m&&Date.now()-m.t<10*60e3)setCard(c,k,l,px(m.p),'spot · Gold-API','dim','#komoditas')}}}
 document.addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;const g=c.dataset.go;if(g[0]==='#')location.hash=g;else openSym(g,true)});
 function movers(){if(!$('#ringkasan').classList.contains('on'))return;const a=topN(150).map(t=>[t,chg(t)]).sort((x,y)=>y[1]-x[1]);
  const r=l=>'<table>'+l.map(([t,ch])=>'<tr data-s="'+t.s+'"><td><b>'+esc(t.b)+'</b></td><td>'+px(t.c)+'</td><td class="'+cls(ch)+'">'+pct(ch)+'</td></tr>').join('')+'</table>';

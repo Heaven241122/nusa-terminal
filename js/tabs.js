@@ -51,5 +51,6 @@ function show(){let id=(location.hash||'#ringkasan').slice(1);if(!INIT[id])id='r
  if(TVTABS.includes(id)){const k=tvLru.indexOf(id);if(k>=0)tvLru.splice(k,1);tvLru.push(id);while(tvLru.length>2)tvEvict(tvLru.shift())}
  if(id==='kripto'){kriptoShow();if(needK){needK=false;loadK()}}
  if(id==='valas')fxHist();
+ if(id==='komoditas'&&!(MET.XAG&&Date.now()-MET.XAG.t<10*60e3))loadMetals();/* perak, platinum, paladium, tembaga */
  paintOn();movers();scrollTo(0,0);setTimeout(()=>scrollTo(0,0),0)}
 addEventListener('hashchange',show);

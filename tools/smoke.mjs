@@ -35,7 +35,13 @@ if (mode === 'http') {
 const browser = await pw[engine].launch();
 const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
 const errors = [], cors = [], netfail = new Map(), ours = u => !u || u.startsWith('file://') || /^http:\/\/localhost[:/]/.test(u);
-page.on('pageerror', e => errors.push('pageerror: ' + (e.stack || e.message).split('\n').slice(0, 3).join(' | ')));
+const thirdParty = [];
+page.on('pageerror', e => {
+  const st = e.stack || e.message, urls = st.match(/(https?|file):\/\/[^\s):]+/g) || [];
+  const line = 'pageerror: ' + st.split('\n').slice(0, 3).join(' | ');
+  // error yang seluruh stack-nya di domain pihak ketiga (mis. iframe TradingView) dicatat terpisah
+  if (urls.length && !urls.some(ours)) thirdParty.push(line.slice(0, 200)); else errors.push(line);
+});
 page.on('console', m => {
   if (m.type() !== 'error') return;
   const loc = m.location().url || '';
@@ -81,6 +87,6 @@ const info = await page.evaluate(() => ({
 }));
 await browser.close();
 server && server.close();
-console.log(JSON.stringify({ engine, mode, url: base, errors, corsCount: cors.length, cors, info, netfail: Object.fromEntries(netfail) }, null, 1));
+console.log(JSON.stringify({ engine, mode, url: base, errors, thirdParty, corsCount: cors.length, cors, info, netfail: Object.fromEntries(netfail) }, null, 1));
 if (process.env.SCENARIO_OUT) await import('node:fs').then(fs => fs.writeFileSync(process.env.SCENARIO_OUT, JSON.stringify({ errors, cors, info })));
 process.exit(errors.length ? 1 : 0);
