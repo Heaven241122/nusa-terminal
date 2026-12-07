@@ -252,7 +252,7 @@ Setelah setiap tahap: smoke test otomatis (`tools/smoke.mjs`, Chromium headless,
 | 11 Status per panel | ✅ selesai — label 'diperbarui X lalu' di 13 panel (abu/kuning/merah + tooltip error), status semua sumber di header |
 | 12 Ketahanan berita | ✅ selesai — error CORS 22→1; circuit breaker, backoff, cache 200 berita, cadangan GDELT; connect-src 44→21 host |
 | 13 Sumber data baru | ✅ selesai — Gold-API (cadangan PAXG), Indodax WebSocket (cadangan REST → catatan), USDT/IDR indikatif; error CORS 1→0 |
-| 14 UX | belum |
+| 14 UX | ✅ selesai — 14a selesai (kilatan & gerak); 14b–14d berjalan |
 | 15 Indikator inkremental (opsional) | belum |
 
 ### Tahap 0 — Alat ukur & baseline *(kecil, sangat disarankan)*

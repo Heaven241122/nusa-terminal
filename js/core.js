@@ -13,6 +13,14 @@ const V={
 };
 S.fav=new Set(V.arr(V.json('nt-fav',[])).filter(V.sym));
 S.cur=V.oneOf(localStorage.getItem('nt-cur'),['USD','IDR'])||'USD';
+/* ---------- pengaturan tampilan (Tahap 14), tersimpan di localStorage 'nt-ui' ---------- */
+const UI={flash:'full',density:'nyaman',focus:false,palette:'standar'};
+{const u=V.json('nt-ui',{});if(u&&typeof u==='object'){UI.flash=V.oneOf(u.flash,['full','text','off'])||'full';UI.density=V.oneOf(u.density,['nyaman','padat'])||'nyaman';
+ UI.focus=u.focus===true;UI.palette=V.oneOf(u.palette,['standar','butawarna'])||'standar'}}
+const saveUI=()=>{try{localStorage.setItem('nt-ui',JSON.stringify(UI))}catch(e){}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const PAL={up:'#2fd17c',dn:'#ff5d5d'};/* warna naik/turun aktif (diganti palet buta warna di Tahap 14d) */
+const rgbaOf=(hex,a)=>{const n=parseInt(hex.slice(1),16);return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')'};
 const save=()=>{try{localStorage.setItem('nt-fav',JSON.stringify([...S.fav]));localStorage.setItem('nt-cur',S.cur)}catch(e){}};
 
 /* ---------- format ---------- */
@@ -28,9 +36,12 @@ const cls=v=>v>=0?'up':'dn';
 /* ---------- penulisan DOM hemat (Tahap 5): hanya menulis bila nilainya berubah ---------- */
 function setText(el,v){v=String(v);if(el.__t!==v){el.__t=v;el.textContent=v}}
 function setCls(el,v){if(el.__c!==v){el.__c=v;el.className=v}}
-/* kilatan hijau/merah tanpa memaksa reflow; maks. 1 kilatan per 600 ms per elemen */
-function flash(el,up){const n=performance.now();if(!el.animate||n-(el.__f||0)<600)return;el.__f=n;
- el.animate([{backgroundColor:up?'rgba(47,209,124,.35)':'rgba(255,93,93,.35)'},{backgroundColor:'rgba(0,0,0,0)'}],{duration:700,easing:'ease-out'})}
+/* kilatan naik/turun tanpa memaksa reflow; maks. 1 kilatan per 600 ms per elemen.
+   Mode (Tahap 14a): penuh = latar berkilat; teks = hanya warna teks (dipakai otomatis bila sistem meminta gerak dikurangi); mati */
+function flash(el,up){const m=UI.flash==='full'&&RM.matches?'text':UI.flash;if(m==='off'||!el.animate)return;
+ const n=performance.now();if(n-(el.__f||0)<600)return;el.__f=n;const col=up?PAL.up:PAL.dn;
+ if(m==='text')el.animate([{color:col,textShadow:'0 0 6px '+rgbaOf(col,.55),offset:0}],{duration:900,easing:'ease-out'});
+ else el.animate([{backgroundColor:rgbaOf(col,.35)},{backgroundColor:'rgba(0,0,0,0)'}],{duration:700,easing:'ease-out'})}
 const isOn=id=>{const e=document.getElementById(id);return !!e&&e.classList.contains('on')};
 const chg=t=>t&&t.o?(t.c-t.o)/t.o*100:0;
 /* fetch JSON dengan batas waktu; error membawa kode status HTTP */

@@ -33,7 +33,7 @@ function header(p){const h=p.el;h.querySelector('.pps').textContent=p.cfg.sp?p.c
  const iv=p.iv,tn={candle:'Candle',bar:'Bar',line:'Garis',area:'Area',heikin:'Heikin Ashi',volc:'Candle volume'}[p.cfg.type];
  h.querySelector('.ppi').textContent=(iv?(iv.kind==='tick'?iv.n+' tick':iv.kind==='range'?'Rentang '+iv.label.slice(1)+(p.rangeSize&&iv.pct?' (≈'+pxu(p.rangeSize)+')':''):ivName(iv.label)):'')+' · '+tn+' · '+nf(p.bars.length,0)+' bar'+(p.replay?' · REPLAY':'');
  const b=p.shown.length?p.shown:p.bars,l=b[b.length-1];if(!l)return;const t=p.cfg.sp?null:S.tick.get(p.cfg.sym);
- const pe=h.querySelector('.ppp');pe.textContent=pxu(l.c);pe.className='ppp '+(l.c>=l.o?'up':'dn');const ce=h.querySelector('.ppc');
+ const pe=h.querySelector('.ppp');if(!p.replay&&pe.__v!=null&&l.c!==pe.__v&&pe.__s===p.cfg.sym)flash(pe,l.c>pe.__v);pe.__v=l.c;pe.__s=p.cfg.sym;pe.textContent=pxu(l.c);pe.className='ppp '+(l.c>=l.o?'up':'dn');const ce=h.querySelector('.ppc');
  if(t&&!p.replay){const c2=chg(t);ce.textContent=pct(c2)+' 24j';ce.className='ppc '+cls(c2)}else{const c2=b.length>1?(l.c-b[0].c)/b[0].c*100:0;ce.textContent=pct(c2)+' di layar';ce.className='ppc '+cls(c2)}}
 
 /* ---------- pola candle otomatis ---------- */

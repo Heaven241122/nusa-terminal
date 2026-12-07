@@ -17,6 +17,7 @@
   <div class="logo"><b>NT</b><span>NUSA TERMINAL</span></div>
   <form class="cmd" id="cmdf"><span>&gt;</span><input id="cmd" autocomplete="off" spellcheck="false" placeholder="Ketik kode: BTC, BBCA, TLKM, NASDAQ:AAPL, BEI, VALAS…"></form>
   <div class="stat" id="stat" title="Klik untuk melihat status semua sumber data" role="button" tabindex="0"><span id="clock"></span><span class="dot" id="dot"></span><span id="conn">MENYAMBUNG</span><span id="lag" class="wr"></span></div>
+  <button class="btn" id="ui-btn" type="button" aria-haspopup="true" aria-expanded="false" title="Pengaturan tampilan">⚙<span class="hm"> TAMPILAN</span></button>
  </div>
  <div class="tape"><div id="tape"></div></div>
  <nav id="nav">
@@ -230,6 +231,10 @@
 
 </main>
 <div class="modal" id="p-modal" style="display:none"><div class="pn mbox"><h2><span>INDIKATOR — GRAFIK AKTIF</span><button class="btn" data-x>TUTUP ✕</button></h2><div class="bd" id="p-mbody"></div></div></div>
+<div class="pn uipop" id="ui-pop" hidden><h2><span>TAMPILAN</span><button class="btn" type="button" data-x>TUTUP ✕</button></h2><div class="bd fi" id="ui-form">
+ <label for="ui-flash">Kilatan perubahan harga</label><select id="ui-flash"><option value="full">Penuh (latar berkilat)</option><option value="text">Teks saja (tanpa kilatan latar)</option><option value="off">Mati</option></select>
+ <div class="dim" id="ui-rm" style="font-size:11px;margin-top:6px"></div>
+</div></div>
 <div id="toasts"></div>
 <footer>
  <p><b>Hanya untuk informasi, bukan saran investasi.</b> Halaman ini tidak menyediakan transaksi jual/beli, tidak terhubung ke akun bursa mana pun, dan tidak merekomendasikan aset atau platform tertentu. Keputusan dan risiko investasi sepenuhnya milik Anda. Waktu ditampilkan dalam WIB.</p>
@@ -253,6 +258,7 @@
 <script src="js/pro/registrasi.js"></script>
 <script src="js/berita.js"></script>
 <script src="js/siaran.js"></script>
+<script src="js/tampilan.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

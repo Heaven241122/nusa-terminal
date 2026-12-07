@@ -28,8 +28,8 @@ let tapeBuilt=false;const TAPE=['BTC','ETH','BNB','SOL','XRP','DOGE','ADA','PAXG
 function paintTape(){const el=$('#tape');if(!S.tick.size)return;
  if(!tapeBuilt){let h='';for(let k=0;k<2;k++){for(const b of TAPE)h+='<i data-t="'+b+'"><b>'+(b==='PAXG'?'EMAS/oz':b)+'</b><span></span> <em style="font-style:normal"></em></i>';h+='<i data-t="IDR"><b>USD/IDR</b><span></span></i>'}el.innerHTML=h;tapeBuilt=true}
  for(const i of el.children){const k=i.dataset.t;if(k==='IDR'){setText(i.children[1],S.idr?'Rp'+nf(S.idr,0):'—');continue}
-  if(k==='PAXG'){const gd=goldNow();if(!gd)continue;setText(i.children[1],px(gd.p));setText(i.children[2],gd.ch!=null?pct(gd.ch):'');setCls(i.children[2],gd.ch!=null?cls(gd.ch):'dim');continue}
-  const t=S.tick.get(k+'USDT');if(!t)continue;const ch=chg(t);setText(i.children[1],px(t.c));setText(i.children[2],pct(ch));setCls(i.children[2],cls(ch))}}
+  if(k==='PAXG'){const gd=goldNow();if(!gd)continue;if(i.__v!=null&&gd.p!==i.__v)flash(i.children[1],gd.p>i.__v);i.__v=gd.p;setText(i.children[1],px(gd.p));setText(i.children[2],gd.ch!=null?pct(gd.ch):'');setCls(i.children[2],gd.ch!=null?cls(gd.ch):'dim');continue}
+  const t=S.tick.get(k+'USDT');if(!t)continue;const ch=chg(t);if(i.__v!=null&&t.c!==i.__v)flash(i.children[1],t.c>i.__v);i.__v=t.c;setText(i.children[1],px(t.c));setText(i.children[2],pct(ch));setCls(i.children[2],cls(ch))}}
 
 /* ---------- kartu ringkasan ---------- */
 let G=null,FNG=null;
@@ -38,10 +38,13 @@ const cardEls=new Map();
 function setCard(box,key,l,v,s,sc,go){let el=cardEls.get(box.id+'|'+key);
  if(!el){el=document.createElement('div');el.className='card';el.innerHTML='<div class="l"></div><div class="v"></div><div class="s"></div>';box.appendChild(el);cardEls.set(box.id+'|'+key,el)}
  if(el.dataset.go!==go)el.dataset.go=go;const k=el.children;setText(k[0],l);setText(k[1],v);setText(k[2],s);setCls(k[2],'s '+(sc||'dim'));return el}
+/* kilatkan nilai kartu bila harga berubah (Tahap 14a) */
+function cardFlash(el,v){if(!el)return;if(el.__v!=null&&v!==el.__v)flash(el.children[1],v>el.__v);el.__v=v}
 function paintCards(){const t=k=>S.tick.get(k+'USDT'),b=t('BTC'),e=t('ETH'),gd=goldNow(),so=t('SOL'),ut=usdtIdr();
- if(isOn('ringkasan')){const c=$('#cards'),f=(k,l,x,go)=>setCard(c,k,l,x?px(x.c):'—',x?pct(chg(x)):'',x&&cls(chg(x)),go);
+ if(isOn('ringkasan')){const c=$('#cards'),f=(k,l,x,go)=>{const el=setCard(c,k,l,x?px(x.c):'—',x?pct(chg(x)):'',x&&cls(chg(x)),go);if(x)cardFlash(el,x.c)};
   f('btc','BITCOIN',b,'BTCUSDT');f('eth','ETHEREUM',e,'ETHUSDT');f('sol','SOLANA',so,'SOLUSDT');
-  setCard(c,'gold','EMAS / TROY OZ',gd?px(gd.p):'—',gd?(S.idr?'≈ Rp'+nf(gd.p*S.idr/31.1035,0)+'/g · ':'')+gd.src:'',gd&&gd.ch!=null?cls(gd.ch):'dim','#komoditas');
+  if(gd)cardFlash(cardEls.get('cards|gold'),gd.p);
+  setCard(c,'gold','EMAS / TROY OZ',gd?px(gd.p):'—',gd?(S.idr?'≈ Rp'+nf(gd.p*S.idr/31.1035,0)+'/g · ':'')+gd.src:'','dim','#komoditas');
   setCard(c,'idr','USD / IDR',S.idr?'Rp'+nf(S.idr,0):'—','kurs acuan harian'+(ut?' · USDT/IDR Indodax Rp'+nf(ut,0)+' (indikatif)':''),'','#valas');
   setCard(c,'cap','KAP. PASAR KRIPTO',G?big(G.total_market_cap.usd):'—',G?pct(G.market_cap_change_percentage_24h_usd)+' 24j':'',G&&cls(G.market_cap_change_percentage_24h_usd),'#onchain');
   setCard(c,'dom','DOMINASI BTC',G?nf(G.market_cap_percentage.btc,1)+'%':'—',G?'ETH '+nf(G.market_cap_percentage.eth,1)+'%':'','','#onchain');

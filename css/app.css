@@ -19,6 +19,9 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px s
 .tape{overflow:hidden;border-top:1px solid var(--ln);background:var(--pn);white-space:nowrap}
 .tape div{display:inline-block;padding:5px 0;animation:mq 60s linear infinite}
 .tape:hover div{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.tape{overflow-x:auto;scrollbar-width:none}.tape div{animation:none}.nwi.fl{animation:none}}
+.uipop{position:absolute;right:12px;top:46px;z-index:45;width:min(320px,calc(100vw - 24px));box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.uipop .fi label{margin-top:8px}.uipop select{width:100%;padding:6px 8px}
 .tape i{font-style:normal;margin:0 16px}
 .tape i b{color:var(--wr);font-weight:600;margin-right:6px}
 @keyframes mq{to{transform:translateX(-50%)}}
