@@ -2,7 +2,7 @@
 /* ---------- koneksi WebSocket tangguh: satu socket, watchdog, backoff+jitter, failover endpoint ---------- */
 let connN=0;
 function Conn(o){/* o: {url(i)->string|null, onMsg(data), onOpen(), onState(s), stale:ms} */
- const c={ws:null,t:0,retry:0,fail:0,hi:0,last:0,opened:0,state:'',q:[],qT:0,paused:false};
+ const c={ws:null,t:0,retry:0,fail:0,hi:0,last:0,opened:0,state:'',q:[],qT:0,paused:false,ever:false};
  const set=s=>{if(c.state!==s){c.state=s;o.onState&&o.onState(s)}};
  function again(){clearTimeout(c.t);const d=Math.min(15000,1000*Math.pow(2,c.retry++))*(0.5+Math.random()*0.5);c.t=setTimeout(connect,d)}
  function drop(me){if(c.ws!==me)return;c.ws=null;c.q=[];
@@ -11,7 +11,7 @@ function Conn(o){/* o: {url(i)->string|null, onMsg(data), onOpen(), onState(s), 
   c.opened=0;set(navigator.onLine===false?'off':'bad');try{me.close()}catch(e){}again()}
  function connect(){clearTimeout(c.t);c.t=0;if(c.paused||c.ws&&c.ws.readyState<2)return;const url=o.url(c.hi);if(!url)return;set('wait');let me;
   try{me=c.ws=new WebSocket(url)}catch(e){c.ws=null;set('bad');again();return}
-  me.onopen=()=>{if(c.ws!==me)return;c.opened=c.last=Date.now();set('ok');o.onOpen&&o.onOpen()};
+  me.onopen=()=>{if(c.ws!==me)return;c.opened=c.last=Date.now();set('ok');const re=c.ever;c.ever=true;o.onOpen&&o.onOpen(re)};/* re=true: sambungan ulang → data terlewat perlu diambil ulang (Tahap 7) */
   me.onmessage=e=>{if(c.ws!==me)return;c.last=Date.now();if(c.state!=='ok')set('ok');o.onMsg(e.data)};
   me.onclose=()=>drop(me);
   me.onerror=()=>{try{me.close()}catch(e){}}}
@@ -37,7 +37,7 @@ async function B(path){if(Date.now()<bPause)throw new Error('jeda batas perminta
 const WSH=['wss://data-stream.binance.vision','wss://stream.binance.com:9443','wss://stream.binance.com:443'];
 let subs=[],wid=1;
 const MW=Conn({url:i=>WSH[i%WSH.length]+'/stream?streams=!miniTicker@arr',stale:10000,onState:setConn,
- onOpen:()=>wsSend('SUBSCRIBE',subs),
+ onOpen:re=>{wsSend('SUBSCRIBE',subs);if(re)resyncDetail()},
  onMsg:d=>{let m;try{m=JSON.parse(d)}catch(x){return}if(m.stream)route(m.stream,m.data)}});
 function wsSend(m,p){if(p.length)MW.send({method:m,params:p,id:wid++})}
 const wsConnect=MW.connect,wsEnsure=MW.ensure;

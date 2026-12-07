@@ -67,6 +67,18 @@ async function fetchPages(sym,base,pages,end){let out=[];for(let i=0;i<pages;i++
 function combine(A,Bb,op){const f=OPF[op],m=new Map(Bb.map(b=>[b.t,b])),out=[];
  for(const a of A){const b=m.get(a.t);if(!b)continue;const o=f(a.o,b.o),c=f(a.c,b.c),x=f(a.h,b.h),y=f(a.l,b.l);out.push({t:a.t,o,h:Math.max(o,c,x,y),l:Math.min(o,c,x,y),c,v:0,bv:0})}return out}
 
+/* Tahap 7: ambil bar/transaksi yang terlewat selama terputus lalu gabungkan; celah terlalu besar → muat ulang penuh */
+async function resyncPane(p){if(p.dead||!p.iv||!p.chart||p.olding)return;const id=p.load,iv=p.iv,sp=p.cfg.sp;
+ try{if(iv.kind==='time'){if(!p.base.length)return loadPane(p);
+   const merge=(arr,k)=>{if(!k.length)return arr;const f=k[0].t;if(arr.length&&f>arr[arr.length-1].t)return null;/* celah > 1000 bar */let i=arr.length;while(i>0&&arr[i-1].t>=f)i--;return arr.slice(0,i).concat(k)};
+   const [ka,kb]=await Promise.all([fetchK(sp?sp.a:p.cfg.sym,iv.base,1000),sp?fetchK(sp.b,iv.base,1000):null]);if(id!==p.load||p.dead)return;
+   const a=merge(p.base,ka),b=sp?merge(p.baseB,kb):null;if(!a||sp&&!b)return loadPane(p);
+   p.base=a;if(sp)p.baseB=b;p.bars=aggregate(sp?combine(p.base,p.baseB,sp.op):p.base,iv);renderFull(p)}
+  else if(p.builder&&p.lastAgg){let from=p.lastAgg+1;
+   for(let pg=0;pg<5;pg++){const tr=await B('/api/v3/aggTrades?symbol='+p.cfg.sym+'&limit=1000&fromId='+from);if(id!==p.load||p.dead)return;
+    for(const x of tr){if(x.a<=p.lastAgg)continue;p.lastAgg=x.a;p.builder.feed(x.T/1000,+x.p,+x.q,!x.m)}if(tr.length<1000){renderFull(p);return}from=p.lastAgg+1}
+   loadPane(p)/* lebih dari 5.000 transaksi terlewat */}}
+ catch(e){}}
 async function loadPane(p){const id=++p.load,cfg=p.cfg;p.msg.textContent='Memuat data…';p.msg.style.display='';p.old=false;p.replay&&clearInterval(p.replay.timer);p.replay=null;
  let iv=parseIv(cfg.iv);if(!iv){iv=parseIv('15m');cfg.iv='15m'}
  const sp=parseSym(cfg.sym)||parseSym('BTC');cfg.sp=sp.b?sp:null;cfg.sym=sp.label;

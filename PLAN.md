@@ -245,7 +245,7 @@ Setelah setiap tahap: smoke test otomatis (`tools/smoke.mjs`, Chromium headless,
 | 4 Iframe tab tersembunyi | ✅ selesai — YouTube 4→0 iframe saat ditinggal (toggle latar tersedia); TradingView 21→10 iframe |
 | 5 Render rAF + flash | ✅ selesai — KRIPTO 15 dtk: layout 294→88, total task 5,9→2,5 dtk |
 | 6 Penjadwal + visibilitychange | ✅ selesai — setInterval permanen 16→0; polling dijeda saat tersembunyi; peringatan harga dipicu data WS |
-| 7 Resync setelah reconnect | belum |
+| 7 Resync setelah reconnect | ✅ selesai — putus 3 mnt: 0 lubang candle, 9 candle cocok dengan REST, bar tick lanjut |
 | 8 Batas memori | belum |
 | 9 Hardening keamanan | belum |
 | 10 Kepatuhan & atribusi | belum |

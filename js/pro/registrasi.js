@@ -18,8 +18,8 @@ every('peringatan',2000,evalAlerts,{hidden:'run'});
 let alT=0;function alertsOnTick(){const n=Date.now();if(n-alT<1000||!AL.list.length)return;alT=n;evalAlerts()}
 every('penyaring-render',2000,()=>{if(!SC.busy)scRender()},{when:()=>isOn('penyaring')});
 every('penyaring-teknikal',5*60e3,()=>{if(SC.tech&&Object.keys(SC.tech).length){SC.tech={};scTech()}},{when:()=>isOn('penyaring')});
-/* setelah jeda lama: muat ulang data pane PRO (Tahap 7 menggantinya dengan resync yang lebih hemat) */
-function resumePro(){P.panes.forEach(p=>{if(p.chart)loadPane(p)})}
+/* setelah jeda lama, WebSocket PRO tersambung ulang dan resyncPane() mengisi celahnya (Tahap 7) */
+function resumePro(){}
 addEventListener('hashchange',()=>{renderAlerts();if(location.hash==='#pro')P.panes.forEach(p=>{schedVP(p)})});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)proEnsure()});
 renderAlerts();

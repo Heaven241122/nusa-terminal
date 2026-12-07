@@ -7,7 +7,7 @@ function syncSubs(){const want=wantSubs(),w=P.conn.ws;if(!w||w.readyState>1){if(
 /* URL koneksi memuat semua stream yang dibutuhkan; perubahan berikutnya lewat SUBSCRIBE/UNSUBSCRIBE */
 P.conn=Conn({stale:30000,
  url:i=>{const want=wantSubs();if(!want.size)return null;P.urlWant=want;return WSH[i%WSH.length]+'/stream?streams='+[...want].join('/')},
- onOpen:()=>{P.sent=P.urlWant||new Set();syncSubs()},
+ onOpen:re=>{P.sent=P.urlWant||new Set();syncSubs();if(re)P.panes.forEach(resyncPane)},
  onMsg:d=>{let m;try{m=JSON.parse(d)}catch(x){return}if(m.stream&&m.data)onProMsg(m.stream,m.data)},
  onState:s=>{if(s==='bad'||s==='off'||s==='wait')P.sent=new Set();$('#p-live').className='dot '+(s==='ok'?'ok':s==='bad'||s==='off'?'bad':'')}});
 const proConnect=()=>P.conn.connect();

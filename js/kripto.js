@@ -92,6 +92,8 @@ function drawTrades(){const tb=$('#trd');if(!trRows){trRows=[];for(let i=0;i<23;
   setCls(c[0],x.m?'dn':'up');setText(c[0],pxu(+x.p));setText(c[1],qf(+x.q));setText(c[2],new Date(x.T).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour12:false}))}}
 function onDepth(d){book=d;if(!isOn('kripto'))return;const n=Date.now();if(n-bookT<300)return;bookT=n;drawBook()}
 function onTrade(d){trades.unshift(d);if(trades.length>23)trades.length=23;if(!isOn('kripto'))return;const n=Date.now();if(n-trT<250)return;trT=n;drawTrades()}
+/* Tahap 7: setelah sambung ulang, candle yang terlewat diambil ulang; buku order dikosongkan sampai snapshot baru tiba */
+function resyncDetail(){book=null;if(isOn('kripto')){drawBook();loadK()}else needK=true}
 function kriptoShow(){drawBook();drawTrades();paintDetail();reorder()}
 const pxu=v=>{const a=Math.abs(v);return nf(v,a>=1000?2:a>=1?3:a>=.01?5:a>=.0001?7:9)};
 const qf=v=>v>=1e6?nf(v/1e6,2)+' jt':v>=1e3?nf(v/1e3,2)+' rb':nf(v,v>=1?3:5);
