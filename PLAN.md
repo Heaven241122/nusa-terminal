@@ -250,7 +250,7 @@ Setelah setiap tahap: smoke test otomatis (`tools/smoke.mjs`, Chromium headless,
 | 9 Hardening keamanan | ✅ selesai — validasi localStorage/API, riwayat terstruktur, toast teks, SRI + cadangan jsDelivr, CSP (Chromium & Firefox) |
 | 10 Kepatuhan & atribusi | ✅ selesai — footer atribusi & privasi, penafian di 3 tab, tools/check.sh + allowed-domains.txt |
 | 11 Status per panel | ✅ selesai — label 'diperbarui X lalu' di 13 panel (abu/kuning/merah + tooltip error), status semua sumber di header |
-| 12 Ketahanan berita | belum |
+| 12 Ketahanan berita | ✅ selesai — error CORS 22→1; circuit breaker, backoff, cache 200 berita, cadangan GDELT; connect-src 44→21 host |
 | 13 Sumber data baru | belum |
 | 14 UX | belum |
 | 15 Indikator inkremental (opsional) | belum |

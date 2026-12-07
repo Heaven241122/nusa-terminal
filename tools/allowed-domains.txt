@@ -23,10 +23,9 @@ open.er-api.com
 www.exchangerate-api.com
 api.frankfurter.dev
 indodax.com
-# Proxy RSS publik
-api.codetabs.com
+# Proxy RSS publik & cadangan berita
+api.gdeltproject.org
 api.allorigins.win
-corsproxy.io
 api.rss2json.com
 # Umpan RSS media (judul + tautan ke artikel asli)
 news.google.com
@@ -41,7 +40,6 @@ feeds.marketwatch.com
 finance.yahoo.com
 www.investing.com
 feeds.bloomberg.com
-www.bloomberg.com
 www.ft.com
 feeds.bbci.co.uk
 seekingalpha.com
