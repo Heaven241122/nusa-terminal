@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07090c">
+<title>Nusa Terminal — Data Pasar Realtime</title>
+<script src="https://unpkg.com/lightweight-charts@5.3.0/dist/lightweight-charts.standalone.production.js"></script>
+<script src="js/debug.js"></script>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header>
+ <div class="top">
+  <div class="logo"><b>NT</b><span>NUSA TERMINAL</span></div>
+  <form class="cmd" id="cmdf"><span>&gt;</span><input id="cmd" autocomplete="off" spellcheck="false" placeholder="Ketik kode: BTC, BBCA, TLKM, NASDAQ:AAPL, BEI, VALAS…"></form>
+  <div class="stat"><span id="clock"></span><span class="dot" id="dot"></span><span id="conn">MENYAMBUNG</span></div>
+ </div>
+ <div class="tape"><div id="tape"></div></div>
+ <nav id="nav">
+  <a href="#ringkasan">RINGKASAN</a><a href="#kripto">KRIPTO</a><a href="#pro">PRO CHART</a><a href="#penyaring">PENYARING</a><a href="#bei">SAHAM INDONESIA</a><a href="#saham">SAHAM DUNIA &amp; GRAFIK</a><a href="#valas">VALAS</a><a href="#komoditas">KOMODITAS</a><a href="#onchain">DEFI &amp; ON-CHAIN</a><a href="#berita">BERITA &amp; TV</a><a href="#peringatan">🔔 PERINGATAN <span id="al-n" class="wr"></span></a>
+ </nav>
+</header>
+<main>
+
+<section id="ringkasan">
+ <div class="cards" id="cards"></div>
+ <div class="grid g2">
+  <div class="pn"><h2>PASAR DUNIA <small>indeks · komoditas · valas</small></h2><div class="tvw" id="tv-overview"></div></div>
+  <div class="grid">
+   <div class="grid g2">
+    <div class="pn"><h2>NAIK TERTINGGI 24J <small>realtime</small></h2><div id="gain"></div></div>
+    <div class="pn"><h2>TURUN TERDALAM 24J <small>realtime</small></h2><div id="lose"></div></div>
+   </div>
+   <div class="pn"><h2>PETA PANAS KRIPTO</h2><div class="tvw" id="tv-cheat"></div></div>
+  </div>
+ </div>
+<div class="pn" style="margin-top:10px"><h2><span>BERITA TERBARU <small>Indonesia &amp; global</small></span><a class="btn" href="#berita" style="text-decoration:none">SEMUA BERITA &amp; SIARAN LANGSUNG ›</a></h2><div class="scr" style="max-height:420px" id="nw-mini"></div></div>
+</section>
+
+<section id="kripto">
+ <div class="grid kr">
+  <div class="pn" style="order:2" id="detail">
+   <h2><span><span id="d-name">BTC / USDT</span> <button class="btn" id="d-pro" title="Buka di PRO CHART">PRO ▸</button></span>
+    <span class="tools" id="ivs"></span></h2>
+   <div class="dh"><span class="p" id="d-p">—</span><span id="d-c">—</span>
+    <span class="m">TERTINGGI <span id="d-h" class="ac">—</span></span><span class="m">TERENDAH <span id="d-l" class="ac">—</span></span><span class="m">VOLUME 24J <span id="d-v" class="ac">—</span></span></div>
+   <div id="chart"></div>
+   <div class="grid g2" style="padding:10px;border-top:1px solid var(--ln)">
+    <div><div class="dim" style="font-size:11px;margin-bottom:4px">BUKU ORDER (harga · jumlah)</div><table class="ob" id="ob"></table></div>
+    <div><div class="dim" style="font-size:11px;margin-bottom:4px">TRANSAKSI TERAKHIR</div><table class="tr" id="trd"></table></div>
+   </div>
+  </div>
+  <div class="pn" style="order:1">
+   <h2><span>PASAR KRIPTO</span>
+    <span class="tools">
+     <button class="btn on" data-view="live">REALTIME</button><button class="btn" data-view="cap">KAPITALISASI</button>
+     <button class="btn" id="favb">★</button><button class="btn" id="curb">USD</button>
+     <input id="q" placeholder="Cari koin…">
+    </span></h2>
+   <div class="scr" id="v-live"><table><thead><tr><th>KOIN</th><th>HARGA</th><th>24J</th><th class="hm">TERTINGGI</th><th class="hm">TERENDAH</th><th>VOLUME</th></tr></thead><tbody id="tb"></tbody></table><div class="note" id="live-note">Memuat data pasar…</div></div>
+   <div class="scr" id="v-cap" style="display:none"><table><thead><tr><th>#  KOIN</th><th>HARGA</th><th class="hm">1J</th><th>24J</th><th class="hm">7H</th><th>KAP. PASAR</th><th class="hm">VOLUME</th></tr></thead><tbody id="tbcap"></tbody></table><div class="note" id="cap-note">Memuat…</div></div>
+  </div>
+ </div>
+ <div class="pn" id="idx-pn" style="display:none;margin-top:10px"><h2>KRIPTO DI BURSA INDONESIA <small>Indodax · harga Rupiah langsung</small></h2><div class="scr" style="max-height:340px"><table><thead><tr><th>PASANGAN</th><th>HARGA (Rp)</th><th class="hm">TERTINGGI</th><th class="hm">TERENDAH</th><th>VOLUME (Rp)</th></tr></thead><tbody id="tbidx"></tbody></table></div></div>
+</section>
+
+<section id="bei">
+ <div class="pn"><h2><span>SEMUA SAHAM BEI <small>seluruh emiten · tertunda ±15 menit · klik judul kolom untuk mengurutkan</small></span>
+  <span class="tools"><select id="bei-s"><option value="general">Semua saham</option><option value="most_capitalized">Kapitalisasi terbesar</option><option value="volume_leaders">Volume terbesar</option><option value="top_gainers">Naik tertinggi</option><option value="top_losers">Turun terdalam</option><option value="ath">Rekor tertinggi</option><option value="atl">Rekor terendah</option><option value="above_52wk_high">Tembus tertinggi 52 minggu</option><option value="below_52wk_low">Tembus terendah 52 minggu</option></select>
+  <select id="bei-c"><option value="overview">Ringkasan</option><option value="performance">Kinerja</option><option value="valuation">Valuasi</option><option value="dividends">Dividen</option><option value="profitability">Profitabilitas</option><option value="income_statement">Laba rugi</option><option value="balance_sheet">Neraca</option><option value="oscillators">Osilator</option><option value="moving_averages">Rata-rata bergerak</option></select></span></h2>
+  <div class="tvw" id="tv-bei"></div></div>
+ <div class="pn" style="margin-top:10px"><h2><span>BUKA SAHAM APA SAJA</span><form class="tools" id="bei-f"><input id="bei-q" placeholder="Kode, mis. BBCA" maxlength="6" style="text-transform:uppercase"><button class="btn">BUKA GRAFIK</button></form></h2><div class="bd" id="bei-dir"></div></div>
+ <div class="grid g2" style="margin-top:10px">
+  <div class="pn"><h2>INDEKS BEI &amp; SEKTORAL</h2><div class="tvw" id="tv-beiidx"></div></div>
+  <div class="pn"><h2>PALING AKTIF · NAIK · TURUN</h2><div class="tvw" id="tv-beihot"></div></div>
+ </div>
+ <div class="pn" style="margin-top:10px"><h2>PETA PANAS SAHAM INDONESIA</h2><div class="tvw" id="tv-beiheat"></div></div>
+</section>
+
+<section id="saham">
+ <div class="pn"><h2><span>GRAFIK SAHAM &amp; INDEKS <small id="st-sym"></small></span>
+  <span class="tools" id="chips"></span></h2><div class="tvw" id="tv-chart"></div></div>
+ <div class="grid g2" style="margin-top:10px">
+  <div class="pn"><h2>ANALISIS TEKNIKAL</h2><div class="tvw" id="tv-ta"></div></div>
+  <div class="pn"><h2>FUNDAMENTAL <small>khusus saham perusahaan</small></h2><div class="tvw" id="tv-fin"></div></div>
+ </div>
+ <div class="pn" style="margin-top:10px"><h2><span>PENYARING SAHAM</span><span class="tools"><select id="scr-m"><option value="america">Amerika</option><option value="japan">Jepang</option><option value="hongkong">Hong Kong</option><option value="singapore">Singapura</option></select></span></h2><div class="tvw" id="tv-scr"></div></div>
+ <div class="pn" style="margin-top:10px"><h2><span>PETA PANAS SAHAM</span><span class="tools"><select id="hm-s"><option value="SPX500">S&amp;P 500</option><option value="NASDAQ100">Nasdaq 100</option></select></span></h2><div class="tvw" id="tv-heat"></div></div>
+</section>
+
+<section id="valas">
+ <div class="grid g2">
+  <div class="pn"><h2>KONVERTER MATA UANG <small id="fx-date"></small></h2><div class="bd">
+   <div class="conv"><input id="fx-a" type="number" value="1" inputmode="decimal"><select id="fx-f"></select><select id="fx-t"></select></div>
+   <div class="res" id="fx-r">—</div>
+   <div class="dim" style="font-size:11px;margin-top:4px">Kurs acuan harian. Kurs bank dan money changer berbeda karena ada selisih jual-beli.</div>
+  </div>
+  <h2 style="border-top:1px solid var(--ln)">RIWAYAT 6 BULAN <small id="fx-pair"></small></h2><div id="fxchart"></div></div>
+  <div class="pn"><h2><span>KURS TERHADAP RUPIAH</span><span class="tools"><input id="fx-q" placeholder="Cari mata uang…"></span></h2>
+   <div class="scr" style="max-height:560px"><table><thead><tr><th>MATA UANG</th><th>1 UNIT = Rp</th><th>PER 1 USD</th></tr></thead><tbody id="tbfx"></tbody></table><div class="note" id="fx-note">Memuat kurs…</div></div></div>
+ </div>
+ <div class="pn" style="margin-top:10px"><h2>KURS SILANG <small>pasar valas langsung</small></h2><div class="tvw" id="tv-cross"></div></div>
+</section>
+
+<section id="komoditas">
+ <div class="cards" id="gold"></div>
+ <div class="grid g3" id="cmd-grid"></div>
+</section>
+
+<section id="onchain">
+ <div class="grid g3">
+  <div class="pn"><h2>INDEKS TAKUT &amp; SERAKAH <small>kripto</small></h2><div class="bd" id="fng"><span class="dim">Memuat…</span></div></div>
+  <div class="pn"><h2>PASAR KRIPTO GLOBAL</h2><div id="glob"><div class="note">Memuat…</div></div></div>
+  <div class="pn"><h2>JARINGAN BITCOIN</h2><div id="btcnet"><div class="note">Memuat…</div></div></div>
+ </div>
+ <div class="grid g2" style="margin-top:10px">
+  <div class="pn"><h2>DANA TERKUNCI PER BLOCKCHAIN <small>TVL</small></h2><div class="scr" style="max-height:420px" id="chains"><div class="note">Memuat…</div></div></div>
+  <div class="pn"><h2>STABLECOIN TERBESAR</h2><div class="scr" style="max-height:420px" id="stables"><div class="note">Memuat…</div></div></div>
+  <div class="pn"><h2>VOLUME BURSA TERDESENTRALISASI <small>DEX 24 jam</small></h2><div class="scr" style="max-height:420px" id="dex"><div class="note">Memuat…</div></div></div>
+  <div class="pn"><h2>SEDANG RAMAI DICARI</h2><div class="scr" style="max-height:420px" id="trend"><div class="note">Memuat…</div></div></div>
+ </div>
+</section>
+
+<section id="pro">
+ <div class="pn">
+  <div class="ptb">
+   <span class="dot" id="p-live" title="Status aliran data PRO"></span>
+   <select id="p-lay" title="Jumlah grafik per tab"><option value="1">1 grafik</option><option value="2">2 grafik</option><option value="3">3 grafik</option><option value="4">4 grafik</option><option value="6">6 grafik</option><option value="8">8 grafik</option><option value="9">9 grafik</option><option value="12">12 grafik</option><option value="16">16 grafik</option></select>
+   <form id="p-symf"><input id="p-sym" list="p-syms" autocomplete="off" spellcheck="false" placeholder="BTC atau BTC/ETH" title="Simbol, lalu Enter. Spread: BTC/ETH, ETH-SOL, BTC*PAXG"></form>
+   <datalist id="p-syms"></datalist>
+   <select id="p-iv" title="Interval"></select>
+   <form id="p-ivf"><input id="p-ivc" style="display:none;width:170px" placeholder="45s · 7m · 10h · 250T · R0.5%" title="Interval kustom lalu Enter"></form>
+   <select id="p-type" title="Jenis grafik"><option value="candle">Candle</option><option value="bar">Bar OHLC</option><option value="heikin">Heikin Ashi</option><option value="volc">Candle volume</option><option value="line">Garis</option><option value="area">Area</option></select>
+   <button class="btn" id="p-ind">ƒ INDIKATOR</button>
+   <button class="btn" id="p-vol">VOLUME</button>
+   <button class="btn" id="p-vp">PROFIL VOLUME</button>
+   <button class="btn" id="p-pat">POLA OTOMATIS</button>
+   <button class="btn" id="p-rep">⏮ REPLAY</button>
+   <button class="btn" id="p-alert">🔔 PERINGATAN</button>
+   <button class="btn" id="p-csv">⇩ EKSPOR CSV</button>
+  </div>
+  <div class="ptb" id="p-repbar" style="display:none;border-top:1px solid var(--ln)">
+   <b class="wr">REPLAY</b><button class="btn" id="r-back">◀ MUNDUR</button><button class="btn" id="r-play">▶ PUTAR</button><button class="btn" id="r-step">MAJU ▶</button>
+   <select id="r-speed" title="Kecepatan"><option value="1">1 bar/dtk</option><option value="2">2 bar/dtk</option><option value="5" selected>5 bar/dtk</option><option value="10">10 bar/dtk</option><option value="25">25 bar/dtk</option></select>
+   <span class="dim" id="r-info"></span><button class="btn" id="r-exit">KELUAR REPLAY</button>
+  </div>
+ </div>
+ <div id="p-grid" class="pgrid"></div>
+ <details class="pn help" style="margin-top:10px"><summary>PANDUAN PRO CHART</summary><div class="bd"><ul style="margin:0;padding-left:18px">
+  <li><b>Grafik aktif</b> bertepi biru. Semua tombol di atas berlaku untuk grafik aktif; klik grafik lain untuk memilihnya. Setiap grafik punya simbol, interval, dan indikatornya sendiri, dan semuanya tersimpan otomatis.</li>
+  <li><b>Interval kustom</b>: pilih "Kustom…" lalu ketik, misalnya <span class="ac">45s</span>, <span class="ac">7m</span>, <span class="ac">10h</span>, <span class="ac">2d</span>, <span class="ac">3w</span>, <span class="ac">2M</span>. Tersedia juga interval detik (1s ke atas).</li>
+  <li><b>Bar berbasis tick</b>: <span class="ac">250T</span> = satu bar setiap 250 transaksi. <b>Bar rentang</b>: <span class="ac">R50</span> = bar baru tiap harga bergerak 50, <span class="ac">R0.5%</span> = tiap 0,5%.</li>
+  <li><b>Grafik spread</b>: ketik dua simbol dengan operator, misalnya <span class="ac">BTC/ETH</span>, <span class="ac">ETH-SOL</span>, atau <span class="ac">BTC*PAXG</span>.</li>
+  <li><b>Indikator</b> tanpa batas per grafik. Indikator bertanda ◆ bisa memakai indikator lain sebagai sumber, misalnya SMA dari RSI atau EMA dari CVD.</li>
+  <li><b>Orderflow</b>: tambahkan indikator "Delta volume", "CVD", atau "Rasio beli agresif". Semuanya dihitung dari volume beli agresif (taker) Binance.</li>
+  <li><b>Riwayat</b>: geser grafik ke kiri untuk memuat bar lama otomatis, hingga 50.000 bar (khusus interval waktu).</li>
+  <li><b>Replay</b>: tekan REPLAY, klik titik mulai di grafik, lalu PUTAR. Tombol panah kiri/kanan dan spasi juga bisa dipakai.</li>
+  <li><b>Pola otomatis</b>: E = engulfing (panah hijau naik, merah turun), H = hammer, SS = shooting star, bulatan kuning = doji.</li>
+  <li><b>Profil volume</b> dihitung dari bar yang sedang terlihat: hijau = beli, merah = jual, garis kuning = POC, warna terang = value area 70%.</li>
+  <li>Data PRO CHART khusus kripto (Binance). Untuk saham BEI dan dunia, data mentah gratis tidak tersedia, jadi gunakan tab SAHAM yang memakai widget TradingView.</li>
+ </ul></div></details>
+</section>
+
+<section id="penyaring">
+ <div class="pn"><h2><span>PENYARING KRIPTO <small id="sc-n"></small></span><span class="tools">
+  <select id="sc-uni"><option value="50">Top 50 volume</option><option value="100" selected>Top 100 volume</option><option value="200">Top 200 volume</option><option value="all">Semua pasangan USDT</option></select>
+  <select id="sc-tf" title="Timeframe kolom teknikal"><option value="15m">Teknikal 15 mnt</option><option value="1h" selected>Teknikal 1 jam</option><option value="4h">Teknikal 4 jam</option><option value="1d">Teknikal 1 hari</option></select>
+  <button class="btn" id="sc-go">↻ HITUNG TEKNIKAL</button><span class="dim" id="sc-prog"></span></span></h2>
+  <div class="bd"><div class="tools" id="sc-pre"></div>
+   <div class="fl fi" id="sc-f" style="margin-top:12px">
+    <label>Volume min (juta USD) <input type="number" data-k="volMin" min="0" step="any"></label>
+    <label>24j min % <input type="number" data-k="chgMin" step="any"></label><label>24j maks % <input type="number" data-k="chgMax" step="any"></label>
+    <label>Posisi 24j min % <input type="number" data-k="posMin" min="0" max="100"></label><label>Posisi 24j maks % <input type="number" data-k="posMax" min="0" max="100"></label>
+    <label>RSI min <input type="number" data-k="rsiMin" min="0" max="100"></label><label>RSI maks <input type="number" data-k="rsiMax" min="0" max="100"></label>
+    <label>ATR min % <input type="number" data-k="atrMin" min="0" step="any"></label>
+    <label><input type="checkbox" data-k="a20"> di atas SMA20</label><label><input type="checkbox" data-k="a50"> di atas SMA50</label>
+    <label><input type="checkbox" data-k="b20"> di bawah SMA20</label><label><input type="checkbox" data-k="b50"> di bawah SMA50</label>
+    <label><input type="checkbox" data-k="macdUp"> MACD baru positif</label>
+   </div>
+   <div class="dim" style="font-size:11px;margin-top:8px">Harga, perubahan, dan volume diperbarui langsung. Kolom teknikal dihitung dari candle Binance pada timeframe pilihan dan dihitung ulang tiap 5 menit. Klik judul kolom untuk mengurutkan, klik baris untuk membuka di PRO CHART.</div>
+  </div>
+  <div class="scr"><table id="sc-t"><thead><tr><th data-s="b">KOIN</th><th data-s="c">HARGA</th><th data-s="ch">24J</th><th data-s="q">VOLUME</th><th class="hm" data-s="pos">POSISI 24J</th><th data-s="rsi">RSI 14</th><th data-s="s20">VS SMA20</th><th data-s="s50">VS SMA50</th><th class="hm" data-s="atr">ATR</th><th class="hm" data-s="mh">MACD</th><th data-s="perf">20 BAR</th></tr></thead><tbody></tbody></table></div>
+ </div>
+</section>
+
+<section id="peringatan">
+ <div class="grid kr">
+  <div class="pn"><h2>BUAT PERINGATAN <small>tanpa batas jumlah · tidak kedaluwarsa</small></h2>
+   <form class="bd fi" id="al-form">
+    <label>Nama (opsional)</label><input id="al-name" maxlength="40" placeholder="mis. BTC tembus resistance">
+    <label>Berlaku untuk</label><select id="al-scope"><option value="sym">Satu koin</option><option value="fav">Daftar pantau: semua koin favorit ★</option><option value="top">Daftar pantau: top koin menurut volume</option></select>
+    <div id="al-symw"><label>Koin</label><input id="al-sym" list="p-syms" placeholder="BTC" autocomplete="off" style="text-transform:uppercase"></div>
+    <div id="al-topw" style="display:none"><label>Jumlah koin</label><select id="al-top"><option value="20">20 koin</option><option value="50" selected>50 koin</option><option value="100">100 koin</option></select></div>
+    <label>Kondisi (semua harus terpenuhi bersamaan)</label><div id="al-conds"></div><button type="button" class="btn" id="al-add">+ TAMBAH KONDISI</button>
+    <label>Timeframe untuk RSI / SMA / EMA / Bollinger / MACD</label><select id="al-tf"><option value="1m">1 menit</option><option value="5m">5 menit</option><option value="15m" selected>15 menit</option><option value="1h">1 jam</option><option value="4h">4 jam</option><option value="1d">1 hari</option></select>
+    <label>Pemicu</label><select id="al-mode"><option value="once">Sekali, lalu nonaktif</option><option value="every">Berulang setiap kali kondisi terpenuhi</option></select>
+    <label>Jeda minimum untuk pemicu berulang</label><select id="al-cool"><option value="60">1 menit</option><option value="300" selected>5 menit</option><option value="900">15 menit</option><option value="3600">1 jam</option></select>
+    <div class="tools" style="margin-top:14px"><button class="btn on">SIMPAN PERINGATAN</button><button type="button" class="btn" id="al-perm">Aktifkan notifikasi browser</button><button type="button" class="btn" id="al-test">UJI BUNYI</button></div>
+    <div class="dim" style="font-size:11px;margin-top:10px">Peringatan tersimpan di browser ini dan diperiksa setiap 2 detik selama halaman terbuka (boleh di tab lain). Saat terpicu: muncul pesan, berbunyi, bergetar di HP, dan notifikasi browser jika diizinkan. Peringatan tidak berjalan ketika halaman ditutup.</div>
+   </form></div>
+  <div class="grid">
+   <div class="pn"><h2>PERINGATAN SAYA</h2><div class="scr" style="max-height:420px" id="al-list"></div></div>
+   <div class="pn"><h2><span>RIWAYAT TERPICU</span><button class="btn" id="al-clr">HAPUS RIWAYAT</button></h2><div class="scr" style="max-height:360px" id="al-log"></div></div>
+  </div>
+ </div>
+</section>
+
+<section id="berita">
+ <div class="grid bw">
+  <div class="pn"><h2><span>SIARAN LANGSUNG <small>YouTube · keuangan &amp; berita global</small></span><span class="tools" id="tv-lay"><button class="btn" data-l="1">1 LAYAR</button><button class="btn" data-l="2">2 LAYAR</button><button class="btn" data-l="4">4 LAYAR</button><button class="btn" id="tv-off">MATIKAN</button><button class="btn" id="tv-on" style="display:none">NYALAKAN</button></span></h2>
+   <div class="bd">
+    <div id="tv-warn" class="tvwarn" style="display:none">File ini dibuka langsung dari komputer (alamatnya diawali <b>file://</b>), dan YouTube menolak memutar video di dalam halaman seperti ini (Error 153). Tekan tombol di tiap layar untuk menonton di YouTube, atau pasang file ini di hosting gratis (GitHub Pages, Netlify, Cloudflare Pages) agar siaran diputar langsung di sini. <button class="btn" id="tv-force" type="button">COBA PUTAR DI SINI</button></div>
+    <div class="tvg" id="tv-g"></div>
+    <div class="dim" id="tv-hint" style="font-size:11px;margin:8px 0"></div>
+    <div id="tv-ch"></div>
+    <form id="tv-add" class="tools" style="margin-top:10px"><input id="tv-an" placeholder="Nama (opsional)" style="width:140px"><input id="tv-aid" placeholder="ID kanal UC… atau tautan video YouTube" style="flex:1;min-width:200px"><button class="btn">+ TAMBAH KANAL</button></form>
+    <div class="dim" style="font-size:11px;margin-top:8px">Kanal yang sedang tidak siaran langsung akan menampilkan pesan video tidak tersedia. Video mulai tanpa suara; klik ikon speaker di video untuk menyalakannya.</div>
+   </div></div>
+  <div class="pn"><h2><span>BERITA TERKINI <small id="nw-st"></small></span><span class="tools"><button class="btn" id="nw-re">↻ PERBARUI</button></span></h2>
+   <div class="bd" style="padding-bottom:6px"><div class="tools" id="nw-cat"></div>
+    <div class="tools" style="margin-top:8px"><input id="nw-q" placeholder="Cari: rupiah, BBCA, The Fed, emas…" style="flex:1;min-width:160px"><select id="nw-src"></select></div></div>
+   <div class="scr nwl" id="nw-list"></div></div>
+ </div>
+</section>
+
+</main>
+<div class="modal" id="p-modal" style="display:none"><div class="pn mbox"><h2><span>INDIKATOR — GRAFIK AKTIF</span><button class="btn" data-x>TUTUP ✕</button></h2><div class="bd" id="p-mbody"></div></div></div>
+<div id="toasts"></div>
+<footer>
+ Sumber data publik gratis: Binance (kripto realtime), CoinGecko, DeFiLlama, mempool.space, alternative.me, open.er-api.com, Frankfurter/ECB (kurs harian), Indodax, widget TradingView (saham, indeks, komoditas — sebagian bursa tertunda ±15 menit), umpan RSS media (CNBC Indonesia, Antara, Detik, CNN Indonesia, Tempo, CNBC, MarketWatch, Bloomberg, Investing.com, CoinDesk, BBC, Al Jazeera, dll.; isi berita milik masing-masing media), dan siaran YouTube.
+ Hanya untuk informasi, bukan saran investasi. Waktu ditampilkan dalam WIB.
+</footer>
+
+<script src="js/legacy-1.js"></script>
+<script src="js/legacy-2.js"></script>
+<script src="js/legacy-3.js"></script>
+</body>
+</html>
