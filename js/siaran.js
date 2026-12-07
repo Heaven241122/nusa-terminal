@@ -49,7 +49,7 @@ function setupTV(){
 
 /* registrasi */
 INIT.berita=()=>{setupNews();setupTV();renderTV();queueFeeds(feedsOf(NW.cat));renderNews()};
-setInterval(()=>{if($('#berita').classList.contains('on')&&!document.hidden){queueFeeds(feedsOf(NW.cat));renderNews()}else if($('#ringkasan').classList.contains('on')&&!document.hidden){queueFeeds(MINI_FEEDS);renderMini()}},120000);
-setInterval(()=>{if(!document.hidden){renderNews();renderMini()}},30000);
+every('berita',120000,()=>{if(isOn('berita')){queueFeeds(feedsOf(NW.cat));renderNews()}else{queueFeeds(MINI_FEEDS);renderMini()}},{when:()=>isOn('berita')||isOn('ringkasan')});
+every('berita-render',30000,()=>{renderNews();renderMini()},{when:()=>isOn('berita')||isOn('ringkasan')});
 addEventListener('hashchange',()=>{if(location.hash===''||location.hash==='#ringkasan'){queueFeeds(MINI_FEEDS);renderMini()}});
 setTimeout(()=>{queueFeeds(MINI_FEEDS);renderMini()},1500);

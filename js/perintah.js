@@ -9,10 +9,21 @@ $('#cmdf').onsubmit=e=>{e.preventDefault();const v=$('#cmd').value.trim().toUppe
 
 /* ---------- mulai ---------- */
 async function boot(){show();subs=streams();wsConnect();
- loadFx();loadGlobal();loadFng();loadDefi();loadNet();loadTrend();loadIdx();
+ loadFx();
  try{const a=await B('/api/v3/ticker/24hr');for(const t of a)put(t.symbol,t.lastPrice,t.openPrice,t.highPrice,t.lowPrice,t.quoteVolume)}catch(e){$('#live-note').textContent='Menunggu aliran data realtime…'}
  reorder();tickUI();movers();
- setInterval(()=>{if(!S.order.length||!S.q)reorder()},20000);setInterval(movers,5000);
- setInterval(loadFx,30*60e3);setInterval(loadGlobal,3*60e3);setInterval(loadNet,60e3);setInterval(loadDefi,10*60e3);setInterval(loadFng,60*60e3);setInterval(loadIdx,30e3);
- setInterval(()=>{if(CAP)loadCap()},2*60e3);setInterval(loadTrend,15*60e3);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)wsEnsure()})}
+ /* Tahap 6: semua polling lewat penjadwal; berhenti saat tab browser tersembunyi, dan hanya saat panelnya dipakai */
+ const on=(...ids)=>()=>ids.some(isOn);
+ every('urut-tabel',20000,()=>{if(!S.order.length||!S.q)reorder()},{when:on('kripto')});
+ every('naik-turun',5000,movers,{when:on('ringkasan')});
+ every('kurs',30*60e3,loadFx);
+ every('global',3*60e3,loadGlobal,{delay:0,when:on('ringkasan','onchain')});
+ every('mempool',60e3,loadNet,{delay:0,when:on('onchain')});
+ every('defi',10*60e3,loadDefi,{delay:0,when:on('onchain')});
+ every('fng',60*60e3,loadFng,{delay:0,when:on('ringkasan','onchain')});
+ every('indodax',30e3,loadIdx,{delay:0,when:on('kripto')});
+ every('kapitalisasi',2*60e3,loadCap,{when:()=>isOn('kripto')&&!!CAP&&$('#v-cap').style.display!=='none'});
+ every('trending',15*60e3,loadTrend,{delay:0,when:on('onchain')});
+ /* tersembunyi > 5 menit: lepas stream detail koin & PRO (miniTicker tetap untuk peringatan); pulihkan saat kembali */
+ every('jeda-lama',30e3,()=>{if(document.hidden&&hiddenSince()&&Date.now()-hiddenSince()>5*60e3&&!S.parked){S.parked=true;wsSend('UNSUBSCRIBE',subs);if(P.conn)P.conn.suspend()}},{hidden:'run'});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;wsEnsure();if(S.parked){S.parked=false;wsSend('SUBSCRIBE',subs);if(isOn('kripto'))loadK();else needK=true;proEnsure();resumePro()}})}

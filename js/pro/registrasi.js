@@ -13,8 +13,13 @@ INIT.peringatan=()=>{fillSyms();setupAlerts();renderAlerts()};
 function fillSyms(){const d=$('#p-syms');if(d&&S.tick.size&&d.options.length<10)d.innerHTML=topN(600).map(t=>'<option value="'+t.b+'">').join('')}
 $('#d-pro').onclick=()=>openPro(S.sym);
 INIT.penyaring=()=>{scSetup();scRender();if(S.tick.size)scTech();else setTimeout(scTech,3000)};
-setInterval(()=>{evalAlerts();if($('#penyaring').classList.contains('on')&&!SC.busy)scRender()},2000);
-setInterval(()=>{if(SC.tech&&Object.keys(SC.tech).length&&$('#penyaring').classList.contains('on')){SC.tech={};scTech()}},5*60e3);
+every('peringatan',2000,evalAlerts,{hidden:'run'});
+/* peringatan juga dievaluasi saat data harga masuk (maks. 1×/dtk): tetap tepat waktu walau timer tab tersembunyi dilambatkan browser */
+let alT=0;function alertsOnTick(){const n=Date.now();if(n-alT<1000||!AL.list.length)return;alT=n;evalAlerts()}
+every('penyaring-render',2000,()=>{if(!SC.busy)scRender()},{when:()=>isOn('penyaring')});
+every('penyaring-teknikal',5*60e3,()=>{if(SC.tech&&Object.keys(SC.tech).length){SC.tech={};scTech()}},{when:()=>isOn('penyaring')});
+/* setelah jeda lama: muat ulang data pane PRO (Tahap 7 menggantinya dengan resync yang lebih hemat) */
+function resumePro(){P.panes.forEach(p=>{if(p.chart)loadPane(p)})}
 addEventListener('hashchange',()=>{renderAlerts();if(location.hash==='#pro')P.panes.forEach(p=>{schedVP(p)})});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)proEnsure()});
 renderAlerts();

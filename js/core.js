@@ -27,7 +27,23 @@ const chg=t=>t&&t.o?(t.c-t.o)/t.o*100:0;
 async function J(u,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||15000);
  try{const r=await fetch(u,{signal:c.signal});if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}return await r.json()}finally{clearTimeout(t)}}
 
+/* ---------- penjadwal terpusat (Tahap 6) ----------
+   every(nama, ms, fn, {when, hidden:'run', delay})
+   - saat tab browser tersembunyi, tugas dijeda kecuali hidden:'run'
+   - when(): syarat tambahan (mis. tab tertentu terbuka); tugas yang tertunda karena syarat langsung jalan saat syarat terpenuhi
+   - satu setTimeout berantai menggantikan belasan setInterval */
+const SCHED=[];let schedT=0,schedAt=Infinity;
+function every(name,ms,fn,o){o=o||{};SCHED.push({name,ms,fn,o,next:Date.now()+(o.delay!=null?o.delay:ms)});schedTick()}
+function schedTick(){clearTimeout(schedT);schedAt=Infinity;const now=Date.now();
+ for(const t of SCHED){if(document.hidden&&t.o.hidden!=='run')continue;if(t.o.when&&!t.o.when())continue;
+  if(now>=t.next){t.next=now+t.ms;try{t.fn()}catch(e){console.warn('tugas '+t.name+' gagal:',e)}}
+  if(t.next<schedAt)schedAt=t.next}
+ if(schedAt<Infinity)schedT=setTimeout(schedTick,Math.max(50,schedAt-Date.now()))}
+document.addEventListener('visibilitychange',schedTick);addEventListener('hashchange',()=>setTimeout(schedTick,0));
+const hiddenSince=()=>document.hidden?(window.__hidAt||(window.__hidAt=Date.now())):(window.__hidAt=0);
+document.addEventListener('visibilitychange',hiddenSince);
+
 /* ---------- jam & status ---------- */
-setInterval(()=>{$('#clock').textContent=new Date().toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour12:false})+' WIB'},1000);
+every('jam',1000,()=>{$('#clock').textContent=new Date().toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour12:false})+' WIB'},{delay:0});
 const CONN_TX={ok:'LIVE',stale:'TERTUNDA',wait:'MENYAMBUNG',bad:'TERPUTUS',off:'OFFLINE'};
 function setConn(s){$('#dot').className='dot '+(s==='ok'?'ok':s==='bad'||s==='off'?'bad':'');$('#conn').textContent=CONN_TX[s]||CONN_TX.wait}
