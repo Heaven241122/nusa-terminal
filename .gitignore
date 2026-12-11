@@ -1,0 +1,19 @@
+# Berkas sistem operasi
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Berkas sementara editor & IDE
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Dependensi lokal & log
+node_modules/
+*.log
+
+# Variabel lingkungan lokal
+.env
+.env.*
